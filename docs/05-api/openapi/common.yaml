@@ -1,0 +1,375 @@
+openapi: 3.1.0
+info:
+  title: SupplyChain AI — shared API components
+  version: 0.1.0
+  description: >
+    Shared components referenced by every SupplyChain AI API (internal, portal, AI tools).
+    Draft from Prompt 5. FastAPI-generated specs must produce equivalent components
+    (mirrored as Pydantic models in scai.shared.api). The example path shows how
+    x-permission / x-access / x-scope are attached to operations.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /requisitions/{requisition_id}:submit:
+    post:
+      operationId: requisition_submit
+      summary: Submit a draft requisition for approval
+      tags: [requisitions]
+      x-permission: requisition:submit
+      x-access: write
+      x-scope: requisition.delivery_warehouse_id
+      x-rate-limit-class: standard
+      parameters:
+        - $ref: '#/components/parameters/RequisitionId'
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+        - $ref: '#/components/parameters/IfMatchRequired'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                acknowledge_warnings:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Submitted; returns the updated requisition.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Requisition (full schema defined in the requisitions module).
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/VersionConflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OIDC access token. Tenant is derived from claims and membership, never from request input.
+  parameters:
+    RequisitionId:
+      name: requisition_id
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    IdempotencyKeyRequired:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated key, scoped to tenant + principal, retained 24 h.
+      schema: { type: string, minLength: 8, maxLength: 128, pattern: '^[\x21-\x7E]+$' }
+    IdempotencyKeyOptional:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string, minLength: 8, maxLength: 128, pattern: '^[\x21-\x7E]+$' }
+    IfMatchRequired:
+      name: If-Match
+      in: header
+      required: true
+      description: Current resource version as returned in ETag, e.g. "v3".
+      schema: { type: string, pattern: '^"v[0-9]+"$' }
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      schema: { type: string, maxLength: 64, pattern: '^[A-Za-z0-9-]+$' }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: { type: string, maxLength: 2048 }
+    Sort:
+      name: sort
+      in: query
+      required: false
+      description: Comma-separated fields; prefix '-' for descending. Allowed fields documented per endpoint.
+      schema: { type: string, maxLength: 200, pattern: '^-?[a-z_]+(,-?[a-z_]+)*$' }
+    Query:
+      name: q
+      in: query
+      required: false
+      schema: { type: string, minLength: 2, maxLength: 100 }
+  headers:
+    ETag:
+      description: Resource version, e.g. "v4".
+      schema: { type: string }
+    CorrelationId:
+      schema: { type: string }
+    IdempotentReplayed:
+      description: Present and "true" when the response was replayed from an earlier request with the same Idempotency-Key.
+      schema: { type: string, enum: ['true'] }
+    RetryAfter:
+      schema: { type: integer, minimum: 0 }
+    RateLimitLimit:
+      schema: { type: integer }
+    RateLimitRemaining:
+      schema: { type: integer }
+    RateLimitReset:
+      schema: { type: integer }
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+    Decimal6:
+      type: string
+      description: Exact decimal with up to 6 fractional digits (quantities, unit prices). Never a JSON number.
+      pattern: '^-?[0-9]{1,14}(\.[0-9]{1,6})?$'
+      examples: ['12.500000', '-3', '0.000001']
+    Money4:
+      type: string
+      description: Exact decimal with up to 4 fractional digits (amounts and totals).
+      pattern: '^-?[0-9]{1,16}(\.[0-9]{1,4})?$'
+      examples: ['10450.0000']
+    CurrencyCode:
+      type: string
+      pattern: '^[A-Z]{3}$'
+      examples: ['USD', 'EUR']
+    UomRef:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        code: { type: string, maxLength: 16 }
+    Quantity:
+      type: object
+      additionalProperties: false
+      required: [quantity, uom]
+      properties:
+        quantity: { $ref: '#/components/schemas/Decimal6' }
+        uom: { $ref: '#/components/schemas/UomRef' }
+    Amount:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount: { $ref: '#/components/schemas/Money4' }
+        currency: { $ref: '#/components/schemas/CurrencyCode' }
+    Timestamp:
+      type: string
+      format: date-time
+      description: RFC 3339 in UTC with 'Z'.
+    BusinessDate:
+      type: string
+      format: date
+    ActorRef:
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type: { type: string, enum: [user, supplier_user, system, ai_agent, integration] }
+        id: { $ref: '#/components/schemas/Uuid' }
+        display_name: { type: string }
+    ResourceMeta:
+      type: object
+      description: Read-only metadata present on every mutable resource.
+      required: [id, version, created_at, updated_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        version: { type: integer, minimum: 1, readOnly: true }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        created_by: { $ref: '#/components/schemas/ActorRef' }
+        updated_at: { $ref: '#/components/schemas/Timestamp' }
+        updated_by: { $ref: '#/components/schemas/ActorRef' }
+    PageInfo:
+      type: object
+      additionalProperties: false
+      required: [next_cursor, limit]
+      properties:
+        next_cursor: { type: ['string', 'null'] }
+        limit: { type: integer }
+        total_estimate: { type: integer, description: 'Only when ?include=total_estimate and cheap to compute.' }
+    Warning:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        field: { type: string }
+    FieldError:
+      type: object
+      additionalProperties: false
+      required: [field, code, message]
+      properties:
+        field: { type: string, description: 'JSON path, e.g. lines[0].quantity' }
+        code: { $ref: '#/components/schemas/ErrorCode' }
+        message: { type: string }
+    Problem:
+      type: object
+      description: RFC 9457 problem details with SupplyChain AI extensions.
+      required: [type, title, status, code, correlation_id, retryable]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        code: { $ref: '#/components/schemas/ErrorCode' }
+        detail: { type: string }
+        errors:
+          type: array
+          items: { $ref: '#/components/schemas/FieldError' }
+        correlation_id: { type: string }
+        retryable: { type: boolean }
+        current_version:
+          type: integer
+          description: Present on VERSION_CONFLICT.
+    ErrorCode:
+      type: string
+      description: Stable error code registry (scai.shared.errors). Adding values is non-breaking.
+      enum:
+        - VALIDATION_ERROR
+        - UNKNOWN_FIELD
+        - UNKNOWN_PARAMETER
+        - INVALID_CURSOR
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - SELF_APPROVAL_FORBIDDEN
+        - SELF_GRANT_FORBIDDEN
+        - NOT_ELIGIBLE_APPROVER
+        - NOT_FOUND
+        - INVALID_STATE_TRANSITION
+        - VERSION_CONFLICT
+        - DUPLICATE_CODE
+        - DUPLICATE_SKU
+        - INSUFFICIENT_STOCK
+        - NEGATIVE_STOCK_NOT_ALLOWED
+        - IDEMPOTENCY_IN_PROGRESS
+        - IDEMPOTENCY_KEY_REUSED
+        - IDEMPOTENCY_KEY_REQUIRED
+        - IF_MATCH_REQUIRED
+        - PAYLOAD_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - PRODUCT_INACTIVE
+        - UOM_NOT_ALLOWED
+        - UOM_FACTOR_LOCKED
+        - NEED_BY_IN_PAST
+        - SUPPLIER_NOT_APPROVED
+        - SUPPLIER_CATEGORY_NOT_APPROVED
+        - OVER_RECEIPT
+        - SELECTION_REASON_REQUIRED
+        - NO_FX_RATE
+        - NO_ELIGIBLE_APPROVER
+        - APPROVAL_INVALIDATED
+        - RFQ_CLOSED
+        - RESEND_LIMIT_REACHED
+        - LOCATION_HAS_STOCK
+        - TOOL_NOT_REGISTERED
+        - TOOL_BUDGET_EXCEEDED
+        - AI_NOT_ENABLED
+        - AI_BUDGET_EXCEEDED
+        - WEBHOOK_SIGNATURE_INVALID
+        - WEBHOOK_TIMESTAMP_OUT_OF_RANGE
+        - RATE_LIMITED
+        - INTERNAL_ERROR
+        - DEPENDENCY_UNAVAILABLE
+        - TIMEOUT
+    Operation:
+      type: object
+      description: Long-running operation (document processing, imports, sync jobs).
+      required: [id, kind, status]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        kind: { type: string }
+        status: { type: string, enum: [queued, running, succeeded, failed, cancelled] }
+        resource_type: { type: string }
+        resource_id: { $ref: '#/components/schemas/Uuid' }
+        error: { $ref: '#/components/schemas/Problem' }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        finished_at: { $ref: '#/components/schemas/Timestamp' }
+    EventEnvelope:
+      type: object
+      description: Domain event envelope (events.md §1). Published to RabbitMQ, not served over HTTP.
+      required: [event_id, event_type, schema_version, tenant_id, occurred_at, aggregate, actor, correlation_id, source, payload]
+      properties:
+        event_id: { $ref: '#/components/schemas/Uuid' }
+        event_type: { type: string, pattern: '^[a-z_]+\.[a-z_]+$' }
+        schema_version: { type: integer, minimum: 1 }
+        tenant_id: { $ref: '#/components/schemas/Uuid' }
+        occurred_at: { $ref: '#/components/schemas/Timestamp' }
+        aggregate:
+          type: object
+          required: [type, id, version]
+          properties:
+            type: { type: string }
+            id: { $ref: '#/components/schemas/Uuid' }
+            version: { type: integer }
+        actor:
+          type: object
+          required: [type]
+          properties:
+            type: { type: string, enum: [user, supplier_user, system, ai_agent, integration] }
+            id: { $ref: '#/components/schemas/Uuid' }
+            on_behalf_of_user_id: { oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+        correlation_id: { type: string }
+        causation_id: { type: ['string', 'null'] }
+        source: { type: string, enum: [api, portal, worker, integration, ai] }
+        payload: { type: object }
+  responses:
+    Unauthenticated:
+      description: Missing, invalid or revoked token.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Resource visible but action not permitted.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Not found, in another tenant, or outside the caller's scope.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: State or business conflict.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    VersionConflict:
+      description: If-Match version is stale.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    UnprocessableEntity:
+      description: Business validation failed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    PreconditionRequired:
+      description: Idempotency-Key or If-Match header missing.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: Too many requests.
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }

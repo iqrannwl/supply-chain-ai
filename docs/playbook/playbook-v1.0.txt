@@ -1,0 +1,877 @@
+                                  SUPPLYCHAIN AI
+                                       End-to-End AI Build Prompt Playbook
+
+        A structured prompt library for planning, engineering, AI agents, testing, deployment and
+                                            commercial launch
+
+
+
+      DOCUMENT CONTROL              DETAIL
+
+      Version                       1.0 — Build prompt pack
+
+      Prepared                      22 December 2026
+
+      Purpose                       Reusable, sequenced prompts to build the SupplyChain AI product
+
+      Target product                Multi-tenant AI operating platform for wholesale and distribution
+
+      Primary stack                 Next.js, TypeScript, FastAPI, PostgreSQL, Redis, RabbitMQ, Temporal, LangGraph
+
+      Intended users                Founder, developers, AI coding agents, QA, DevOps and product teams
+
+
+
+
+ Use this as a controlled execution playbook. Run prompts in sequence, provide the current repository and relevant
+ specifications, review generated changes, and never allow an AI coding agent to merge or deploy unreviewed code.
+
+
+
+
+                         CONFIDENTIAL — INTERNAL PRODUCT DEVELOPMENT
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                               Page 1
+     How to use this prompt playbook
+     This is not one giant prompt intended to generate an entire enterprise platform in a single pass. It is a sequenced collection of
+     prompts. Each prompt has a bounded objective, inputs, expected deliverables and acceptance criteria. Execute one stage at a time,
+     inspect the output, run tests and only then continue.
+
+
+     Recommended execution order
+          Stage      Prompt group                                             Gate before moving on
+
+          0          Operating instructions and context                       Repository and product context established
+
+          1          Discovery, PRD and architecture                          Scope, requirements, architecture and ERD reviewed
+
+          2          Repository and infrastructure                            Local environment and CI are working
+
+          3          SaaS foundation                                          Tenant isolation, auth, permissions and audit tests pass
+
+          4          Master data                                              Product, supplier and warehouse workflows work
+
+          5          Inventory                                                Ledger, reservations and movement invariants pass
+
+          6          Procurement                                              Requisition-to-PO workflow passes
+
+          7          AI platform                                              Tools are scoped, validated and audited
+
+          8          Agents and automation                                    AI scenarios pass evaluation and approval gates
+
+          9          Documents and voice                                      Human review and voice safety work
+
+          10         Integrations and analytics                               Sync and reconciliation are tested
+
+          11         Hardening and launch                                     Security, recovery, UAT and release gates pass
+
+
+
+     Important operating rules
+•      Use the product master specification as the source of truth; if it is not attached to the coding agent, provide the relevant section.
+•      Do not ask an agent to implement several unrelated modules in one task.
+•      Before coding, require the agent to inspect the repository and report existing patterns.
+•      Do not overwrite working code or create duplicate abstractions without explaining why.
+•      All database changes require migrations and tests.
+•      All tenant-owned access must be tenant-scoped server-side; frontend filtering is not security.
+•      AI agents may propose actions but must use authorized tools and normal domain services.
+•      Never store credentials, API keys, personal data or customer secrets in prompts, logs or source code.
+•      Use synthetic data for development and demos unless customer data is explicitly approved.
+•      Review, test and merge each prompt's output before starting dependent work.
+
+
+     Reusable project context block
+
+     PROMPT 0.1 — Establish the project context
+     Purpose: Paste this at the beginning of a new AI coding session or attach the product specification.
+      You are working on SupplyChain AI, a multi-tenant SaaS platform for wholesale and distribution companies. It
+      connects procurement, inventory, suppliers, warehouse operations, documents, workflows, analytics, integrations
+      and AI-assisted operations. Product strategy: - Initial commercial focus: wholesale and distribution. - Initial
+      MVP focus: SaaS foundation, product/supplier/warehouse master data, inventory ledger, procurement lifecycle,
+      supplier collaboration, approval workflows, AI inventory/procurement assistance, document extraction, dashboard
+      and one design-partner ERP connector. - Integrate with existing ERP/WMS/accounting systems; do not attempt to
+      replace them. - AI is assistant-first and controlled. No LLM may bypass business services, tenant isolation,
+      authorization, deterministic rules or approval gates. - Use explainable recommendations, audit trails, human
+      review for high-impact actions and measurable business outcomes. Preferred stack: - Frontend: Next.js +
+      TypeScript + Tailwind + shadcn/ui. - Backend: Python + FastAPI + SQLAlchemy 2 + Alembic. - Data: PostgreSQL +
+      pgvector, Redis, S3-compatible object storage. - Messaging: RabbitMQ. - Durable workflows: Temporal. - AI
+
+
+
+
+    SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                                                Page 2
+  orchestration: LangGraph behind a provider-independent model gateway. - Testing: Pytest and Playwright. -
+  Observability: OpenTelemetry, Prometheus/Grafana and structured logs. - Deployment: Docker; managed container
+  services initially. Engineering rules: 1. Inspect existing code before changing it. 2. Preserve established
+  patterns unless a documented decision justifies a change. 3. Use strict typing, validation, clear domain
+  boundaries and small modules. 4. Add migrations, tests, docs and observability with every feature. 5. Use UUIDs,
+  tenant scoping, UTC timestamps, decimal quantities/money, explicit currency and UOM. 6. Use idempotency for
+  retried commands and immutable stock ledger history. 7. Never expose secrets or sensitive data in logs. 8. Never
+  write directly to domain tables from AI orchestration. 9. Use scoped, typed tools that call authorized domain
+  services. 10. Do not claim a task is complete until tests have run and results are reported. For every task: -
+  First inspect repository and relevant documentation. - State assumptions and dependencies. - Propose the
+  smallest implementation plan. - Identify files to add/change. - Implement only the agreed scope. - Add
+  unit/integration/end-to-end tests as appropriate. - Run tests, lint, formatting and type checks. - Update docs
+  and API contracts. - Report changed files, commands run, results, limitations and follow-up tasks. - Do not
+  deploy, merge, delete data or make irreversible changes without explicit human approval. If requirements are
+  ambiguous, ask one focused clarification instead of inventing business rules.
+
+
+ Reusable task execution wrapper
+
+ PROMPT 0.2 — Execute one bounded engineering task
+ Purpose: Use this wrapper with every implementation prompt.
+  Before implementation, inspect the current repository and relevant files. Do not assume the codebase is empty.
+  Task: [INSERT ONE TASK] Business outcome: [INSERT OUTCOME] Relevant product requirements: [PASTE OR REFERENCE
+  SECTION] Dependencies: [LIST] Out of scope: [LIST] Required process: 1. Summarize current implementation and
+  identify reusable patterns. 2. Identify missing requirements and assumptions. 3. Propose a concise plan and
+  file-level change list. 4. Wait for confirmation if the task affects architecture, data migrations, security
+  boundaries or external systems. 5. Implement the smallest complete vertical slice. 6. Add tests for happy path,
+  validation, authorization, tenant isolation, concurrency and failure paths relevant to the task. 7. Update
+  OpenAPI/API client/types and documentation. 8. Run relevant tests, lint, type checks and formatting. 9. Review
+  the diff for accidental scope expansion, insecure defaults and duplicate code. 10. Report: summary, files
+  changed, migrations, tests run/results, risks and exact next step. Do not mark tests as passing unless you
+  actually ran them. Do not invent command output. Do not silently skip failed tests.
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                         Page 3
+ PART I — Product discovery and architecture
+ PROMPT 1 — Product discovery and requirements workshop
+ Purpose: Turn the product concept into validated requirements before coding.
+  Act as a senior product manager and supply-chain business analyst. Produce a discovery package for SupplyChain
+  AI focused on mid-sized and enterprise wholesale/distribution companies. Create: 1. Problem statements and
+  measurable business outcomes. 2. ICP assumptions and five vertical hypotheses: industrial/MRO, automotive parts,
+  building materials, electronics and food/beverage. 3. Personas and jobs-to-be-done. 4. Current-state process
+  maps for inventory replenishment, RFQ-to-PO, supplier onboarding, receiving and exception handling. 5.
+  Functional requirements with unique IDs and priority (P0/P1/P2). 6. Non-functional requirements for security,
+  scale, availability, performance, privacy, localization and accessibility. 7. User stories with acceptance
+  criteria. 8. Data sources and system-of-record questions. 9. Pilot success metrics and discovery interview
+  guide. 10. Risks, assumptions, unresolved questions and out-of-scope items. Separate verified facts from
+  assumptions. Do not claim customer validation. Do not invent regulations or integrations. Make the MVP narrow
+  enough to deliver in 90 days. End with a traceability matrix linking personas, requirements, workflows and
+  acceptance tests.
+
+
+ PROMPT 2 — Complete PRD and SRS
+ Purpose: Create the product and software requirements baseline.
+  Using the approved discovery package, write a detailed Product Requirements Document and Software Requirements
+  Specification for SupplyChain AI. Include: - Product goals, non-goals, scope and release phases. - User roles
+  and permissions. - Functional requirements for tenant administration, catalog, supplier, warehouse, inventory,
+  procurement, approval, documents, AI copilot, voice, dashboard and integrations. - Detailed workflows,
+  preconditions, postconditions, validations and exception states. - State machines for requisitions, RFQs,
+  quotations, purchase orders, receipts, documents and workflows. - Data retention, privacy, audit and tenant
+  isolation requirements. - API and event requirements. - Performance and reliability targets marked as proposed
+  until validated. - Acceptance criteria in Given/When/Then form. - Requirement IDs and traceability to test
+  cases. - Open questions and decision owners. Avoid vague statements such as “fast”, “secure” or “intelligent”;
+  define measurable acceptance criteria. Clearly distinguish MVP from future product capabilities.
+
+
+ PROMPT 3 — Architecture decision record and system design
+ Purpose: Create a reviewable architecture baseline.
+  Act as a principal software architect. Design SupplyChain AI using a modular monolith for domain APIs and
+  separately deployed AI, workflow and document workers. Produce: 1. Context, container and component diagrams in
+  Mermaid. 2. Domain boundaries and ownership rules. 3. Request flow, event flow and workflow flow. 4.
+  Authentication, tenant context and authorization flow. 5. AI tool execution and approval sequence. 6.
+  Integration adapter architecture and canonical model. 7. Storage choices and data lifecycle. 8. Reliability,
+  scaling and failure isolation. 9. Threat model and security controls. 10. Architecture Decision Records for
+  modular monolith, PostgreSQL, RabbitMQ, Temporal, LangGraph, model gateway, object storage and deployment. 11.
+  Deployment topology for local, staging and production. 12. Evolution criteria for extracting services. Compare
+  alternatives briefly, document trade-offs and avoid premature microservices. Identify all assumptions requiring
+  confirmation.
+
+
+ PROMPT 4 — Database ERD and data dictionary
+ Purpose: Design the relational data model before creating migrations.
+  Design a production-oriented PostgreSQL data model for SupplyChain AI. Cover: Tenant, Organization, LegalEntity,
+  Site, User, Role, Permission, Team, Product, SKU, Category, UOM, Supplier, SupplierContact, SupplierContract,
+  Warehouse, Bin, StockBalance, StockLedger, StockReservation, Requisition, RequisitionLine, RFQ, RFQSupplier,
+  Quotation, QuotationLine, PurchaseOrder, POLine, Receipt, ReceiptLine, Approval, WorkflowDefinition,
+  WorkflowRun, Document, DocumentVersion, ExtractionResult, Agent, AgentRun, ToolExecution, ModelUsage,
+  Integration, SyncJob and AuditEvent. For each entity provide: - Purpose and fields with PostgreSQL types. -
+  Primary/foreign keys and tenant ownership. - Unique constraints, indexes and check constraints. - Status/state
+  fields and valid transitions. - Created/updated timestamps and actor fields. - Soft-delete or retention behavior
+  where justified. - Relationship cardinality. - Data sensitivity classification. Use UUIDs, NUMERIC for
+  money/quantity, explicit currency and UOM, timezone-aware timestamps and tenant scoping. Design immutable stock
+  ledger and transactional balance updates. Provide Mermaid ERD, data dictionary, migration order and integrity
+  invariants. Identify unresolved business choices rather than guessing.
+
+
+ PROMPT 5 — API contract and event standards
+ Purpose: Standardize backend/frontend integration.
+  Define REST API and event standards for SupplyChain AI. Produce OpenAPI-oriented contracts for tenant context,
+  catalog, suppliers, warehouses, inventory, procurement, approvals, documents, agents, voice and integrations.
+  Specify: - Versioning, authentication and authorization. - Pagination, filtering, sorting and search. - Request
+  validation and consistent error schema. - Idempotency keys and optimistic concurrency. - Correlation IDs and
+  audit metadata. - Rate limits and upload limits. - Webhook signature and replay protection. - Event envelope,
+  schema versioning and consumer idempotency. - Outbox and dead-letter handling. - API examples and generated
+  TypeScript client conventions. Do not create endpoints that bypass domain rules. Mark read and write scopes for
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                         Page 4
+  each endpoint.
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0   Page 5
+ PART II — Repository, infrastructure and SaaS foundation
+ PROMPT 6 — Monorepo bootstrap
+ Purpose: Create a clean repository without prematurely implementing business modules.
+  Inspect the repository. Bootstrap the approved monorepo: apps/web (Next.js TypeScript), apps/api (FastAPI),
+  apps/ai-engine, apps/workflow-worker, apps/document-worker; packages/ui, api-client, shared-types and config;
+  infrastructure/docker, monitoring and deployment; docs and tests. Add: - Consistent package and Python
+  dependency management. - Environment configuration and validated settings. - README with local setup. -
+  .env.example containing placeholders only. - Makefile or task runner for common commands. - Formatting, linting,
+  type checking and test commands. - Pre-commit hooks where appropriate. - Health endpoints and minimal app
+  shells. - Clear ownership boundaries and import rules. Do not add unnecessary services. Ensure a fresh developer
+  can follow documented steps to start the app. Run all checks and report exact results.
+
+
+ PROMPT 7 — Docker local development environment
+ Purpose: Create reproducible local infrastructure.
+  Create a Docker Compose development environment for PostgreSQL with pgvector, Redis, RabbitMQ management,
+  MinIO/S3-compatible storage and the application processes needed for development. Requirements: - Health checks,
+  named volumes and restart policies suitable for local use. - Non-default development credentials supplied
+  through environment variables. - No production secrets or public exposure by default. - Persistent local data
+  and clear reset commands. - Network segmentation where useful. - Resource guidance and startup dependencies. -
+  Database initialization and migration instructions. - MinIO bucket setup and RabbitMQ vhost/user setup. -
+  Optional Temporal development service only if supported cleanly; document the chosen local Temporal setup. -
+  README commands for start, stop, logs, reset and health verification. Validate the compose file and test clean
+  startup. Explain which settings must change for production.
+
+
+ PROMPT 8 — CI/CD and engineering quality gates
+ Purpose: Build the automation baseline.
+  Implement CI for frontend, backend, workers and shared packages. Pipeline should: - Install dependencies
+  reproducibly. - Run formatting checks, lint and type checks. - Run unit and integration tests with service
+  containers. - Build Docker images. - Run dependency and secret scanning. - Publish artifacts only from approved
+  branches/tags. - Support staging deployment with manual production approval. - Run database migration checks
+  safely. - Produce test reports and build provenance where available. Do not expose secrets in logs. Add branch
+  protection recommendations and a rollback strategy. Document required repository secrets as names only, never
+  values.
+
+
+ PROMPT 9 — Authentication, tenant context and RBAC/ABAC
+ Purpose: Implement the most security-sensitive foundation first.
+  Implement identity and authorization for SupplyChain AI. Requirements: - OIDC/OAuth2 integration using a
+  maintained library/provider abstraction. - Secure session handling, logout, token validation and MFA/SSO
+  readiness. - Tenant, organization, legal entity, site and warehouse scope. - Role and permission model with
+  contextual ABAC checks. - Server-side authorization on every read and write. - Tenant-scoped repository/query
+  patterns. - PostgreSQL RLS as defense in depth where appropriate. - Background jobs and workflow payloads carry
+  verified tenant context. - Supplier portal users can access only their own supplier account and explicitly
+  shared records. - Audit security-sensitive changes. Add tests for IDOR, cross-tenant reads/writes, role
+  escalation, missing tenant context, stale sessions and background worker isolation. Never trust a tenant ID
+  supplied by the browser alone.
+
+
+ PROMPT 10 — Audit and security event foundation
+ Purpose: Make activity traceable.
+  Implement a centralized audit service and security event model. Capture actor, tenant, action, resource type/id,
+  timestamp, correlation ID, source, outcome and safe change metadata. Cover authentication, role changes,
+  supplier updates, inventory movements, requisition changes, approvals, PO creation, document review, AI tool
+  execution and integration administration. Requirements: - Append-only audit behavior for application users. -
+  Avoid storing passwords, tokens, raw secrets or unnecessary sensitive payloads. - Support filtering by tenant,
+  actor, resource, action and time. - Protect audit reads with permissions. - Include retention/export
+  configuration hooks. - Test tenant isolation and tamper-resistant application behavior. - Document what is and
+  is not captured. Do not claim cryptographic immutability unless implemented and independently validated.
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                         Page 6
+ PART III — Master data and supply-chain operations
+ PROMPT 11 — Product and SKU catalog
+ Purpose: Build the product master as a reusable domain module.
+  Implement product and SKU management end to end. Include categories, attributes, base and alternate UOMs,
+  barcode identifiers, supplier cross-references, active/inactive status and tenant-specific configuration.
+  Provide domain models, migrations, service layer, API schemas/routes, permission checks, frontend
+  list/detail/create/edit screens, search, filters, pagination, validation and audit. Define rules for duplicate
+  SKU within tenant, UOM conversion validity and archived products referenced by historical transactions. Add API,
+  unit and Playwright tests. Do not use floats for quantities or prices. Update OpenAPI and frontend client.
+
+
+ PROMPT 12 — Supplier management and onboarding
+ Purpose: Build supplier records and controlled supplier access.
+  Implement supplier management with supplier profile, contacts, addresses, tax/registration identifiers where
+  configured, payment/delivery terms, status, approved categories, documents and notes. Add onboarding and
+  approval states, duplicate detection, supplier product mappings, contact management and supplier scorecard data
+  structure. Build admin UI and APIs. Ensure supplier portal identities are restricted to their own supplier
+  records. Add audit, validation, tests and documentation. Do not invent country-specific legal fields; make
+  regional fields configurable.
+
+
+ PROMPT 13 — Warehouse and location management
+ Purpose: Create the physical location model.
+  Implement warehouses, zones, aisles, racks, bins and location attributes. Support site ownership, timezone,
+  active status and warehouse-level permissions. Provide APIs and frontend screens for hierarchy management,
+  search, validation and assignment. Define uniqueness rules for location codes within a warehouse. Prevent
+  deletion of locations referenced by inventory history; use archival/deactivation. Add tenant and site isolation
+  tests, migrations and API documentation.
+
+
+ PROMPT 14 — Inventory ledger and balance engine
+ Purpose: Implement stock integrity before dashboard polish.
+  Design and implement inventory as a transaction-safe domain. Requirements: - Immutable StockLedger movements
+  with source transaction and actor. - StockBalance projection updated atomically with ledger insert. - Stock
+  states: available, reserved, damaged, quarantined and in-transit. - Receiving, issue, adjustment, transfer,
+  reservation, release and reversal commands. - Decimal quantity and explicit UOM. - Concurrency control using
+  transactions and appropriate row locks/version checks. - Idempotency keys for commands. - Prevent negative stock
+  unless explicit tenant policy permits it. - Record from/to warehouse/bin for transfers. - Reconciliation job to
+  compare balances with ledger. - No direct arbitrary balance update endpoint. Implement domain services,
+  migrations, APIs and tests for concurrency, duplicate commands, partial failure, rollback, UOM and tenant
+  boundaries. Explain invariants and how they are enforced.
+
+
+ PROMPT 15 — Inventory user interface
+ Purpose: Build operational inventory screens.
+  Implement inventory UI using existing design system and API client. Screens: - Inventory overview and stock
+  search. - Product stock detail by warehouse/bin/state. - Stock movement history. - Receiving and adjustment
+  forms. - Warehouse transfer workflow. - Reservations and availability. - Cycle count and discrepancy review
+  foundation. Show on-hand, reserved, available, damaged, quarantined and in-transit distinctly. Provide loading,
+  empty, error and permission-denied states. Confirm high-impact adjustments and show audit history. Add
+  responsive and accessibility tests. Do not compute authoritative balances only in the browser.
+
+
+ PROMPT 16 — Requisition lifecycle
+ Purpose: Implement the first procurement workflow.
+  Implement purchase requisitions with header, lines, requested quantities/UOM, need-by date, site/warehouse,
+  reason, budget reference, attachments, status and audit history. Support draft, submit, pending approval,
+  approved, rejected, cancelled and converted states with validated transitions. Enforce permissions, required
+  fields, duplicate handling and tenant scope. Build APIs and frontend create/list/detail/edit screens. Add tests
+  for state transitions, concurrency, invalid UOM, archived products and unauthorized actions.
+
+
+ PROMPT 17 — RFQ and supplier invitation
+ Purpose: Build the quotation request lifecycle.
+  Implement RFQ creation from requisitions or standalone requests, supplier eligibility, invitation, due dates,
+  line items, terms, communication events and response status. Support secure supplier portal invitation and
+  scoped access. Include expiry, withdrawal, resend limits, duplicate supplier responses and audit. Build APIs, UI
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                         Page 7
+  and tests. Do not expose one supplier's quotation to another supplier. Define whether supplier selection is
+  manual or policy-based; do not silently auto-select.
+
+
+ PROMPT 18 — Quotation intake and comparison
+ Purpose: Normalize supplier responses without inventing missing values.
+  Implement quotation header and line capture, document attachment, currency, UOM, unit price, MOQ, lead time,
+  validity, freight and terms. Create comparison service that: - Normalizes comparable currencies only using
+  configured exchange-rate source and timestamp. - Applies explicit UOM conversions. - Calculates total/landed
+  cost deterministically from configured inputs. - Flags missing, expired or incomparable values. - Shows source
+  and assumptions. - Preserves original supplier-submitted values. Build comparison UI and tests for currency,
+  UOM, missing fields, price breaks, MOQ, taxes and lead-time differences. Never let an LLM perform authoritative
+  arithmetic.
+
+
+ PROMPT 19 — Purchase order lifecycle
+ Purpose: Connect approved purchasing to the inventory system.
+  Implement purchase orders and lines with supplier, legal entity, site, delivery location, currency, terms,
+  quantities, prices, tax fields as configured, status, revision and source requisition/quotation. Support draft,
+  pending approval, approved, sent, acknowledged, partially received, received, cancelled and closed transitions.
+  Enforce approval gates, supplier status and policy limits. Add idempotent create/send commands, revision history
+  and audit. Connect PO receiving to inventory through domain commands. Build APIs, UI and full lifecycle tests.
+
+
+ PROMPT 20 — Approval engine
+ Purpose: Make approval policy deterministic and configurable.
+  Implement approval policies for requisitions and purchase orders. Policy dimensions may include tenant, legal
+  entity, site, amount/currency, category, supplier status, requester role and budget. Support sequential or
+  parallel approvers, delegation, rejection, comments, timeout/escalation and policy versioning. Requirements: -
+  Deterministic evaluation; never ask an LLM to decide authorization. - Segregation of duties where configured. -
+  Prevent requester self-approval when policy forbids it. - Snapshot the policy/version applied to each approval.
+  - Audit every decision. - Expire or invalidate approvals if material transaction fields change. - Add robust
+  tests for thresholds, currency, missing approver, delegation and concurrency. Build an approval inbox and clear
+  reason codes for blocked actions.
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                          Page 8
+ PART IV — AI platform, agents and governance
+ PROMPT 21 — Provider-independent model gateway
+ Purpose: Create a governed abstraction over model providers.
+  Implement an AI model gateway with provider adapters and configuration. Capabilities: - Chat/completion and
+  structured output interfaces as required. - Provider/model selection by task, tenant policy and availability. -
+  Secrets via secure runtime configuration. - Timeout, retry and rate-limit handling. - Token, latency, error and
+  cost measurement. - Request correlation and redaction controls. - Model capability registry and fallback policy.
+  - Prompt/template version references. Do not hardcode one provider throughout agents. Do not silently send
+  customer data to a provider without configured policy. Add mock-provider tests, failure tests and documentation.
+  Keep provider credentials out of source and logs.
+
+
+ PROMPT 22 — Agent registry and tool registry
+ Purpose: Create a controlled catalog of AI capabilities.
+  Implement registries for agents and tools. Each agent definition includes name, purpose, version, enabled state,
+  allowed tools, model policy, prompt version, autonomy level and evaluation status. Each tool definition includes
+  typed input/output schema, risk classification, permission scope, tenant requirements, rate limits, timeout,
+  idempotency behavior and audit requirements. Only registered and enabled tools may run. Tool execution must pass
+  through a server-side authorization and policy layer. Add admin visibility and tests for disabled tools, invalid
+  schema, tenant mismatch, permission denial and tool version changes.
+
+
+ PROMPT 23 — LangGraph orchestrator
+ Purpose: Build a bounded stateful orchestration flow.
+  Implement a LangGraph-based orchestrator that classifies requests, resolves authorized context, selects a
+  specialist agent, invokes permitted tools, validates outputs and returns a structured result. Requirements: -
+  Explicit state schema and typed nodes. - Tenant/user context passed from trusted backend, never model-invented.
+  - Allowlisted tool selection. - Max step, token, time and tool-call budgets. - Interrupt for human approval. -
+  Safe cancellation and timeout behavior. - No arbitrary code execution or unrestricted SQL. - Trace every node,
+  model call, tool call and policy decision. - Handle model/provider failure and malformed output. - Persist only
+  approved conversation context with retention policy. Add deterministic tests with mocked model responses and
+  adversarial tool-selection cases.
+
+
+ PROMPT 24 — Inventory intelligence agent
+ Purpose: Build useful, explainable inventory assistance.
+  Implement an Inventory Agent using authorized inventory and planning services. Capabilities: - Answer stock
+  availability by product, warehouse and state. - Summarize low-stock and stockout risk. - Explain the data used
+  and freshness. - Request deterministic replenishment calculation. - Suggest transfers where permitted and data
+  supports it. - Prepare a draft requisition request, not an unapproved PO. Replenishment logic must be a
+  deterministic service using configurable demand window, lead time, safety stock, MOQ, pack size, open PO,
+  reservations and target service policy. Clearly expose assumptions and missing data. Add evaluation cases for
+  stale stock, multiple warehouses, reservations, in-transit stock, UOM ambiguity and insufficient supplier data.
+
+
+ PROMPT 25 — Procurement agent
+ Purpose: Build procurement assistance with approval controls.
+  Implement a Procurement Agent that can summarize requisitions, collect RFQ status, compare approved quotations,
+  explain supplier trade-offs and prepare requisition/PO drafts using registered tools. The agent must: - Use only
+  authorized suppliers and current contract/price data. - Never invent quotation values, lead times or supplier
+  status. - Flag incompatible UOM/currency and missing terms. - Show comparison rationale and source references. -
+  Prepare drafts only unless the user has explicit permission and policy allows a subsequent action. - Route
+  approval-required actions to the approval workflow. - Never approve its own proposal. Add scenario tests for
+  incomplete quotes, supplier suspension, expired quote, high-value purchase and prompt injection in supplier
+  documents.
+
+
+ PROMPT 26 — Supplier intelligence agent
+ Purpose: Add supplier summaries and risk signals.
+  Implement a Supplier Agent that summarizes approved supplier profile data, delivery performance, quality
+  history, quotation competitiveness, document completeness and risk flags. Use transparent metrics and defined
+  calculation windows. Distinguish observed facts from inferred risks. Do not infer sensitive personal attributes
+  or unsupported claims. Provide source links/record references, data freshness and confidence. Draft follow-up
+  messages only; do not send external communications without explicit permission. Add tests for missing history,
+  small sample sizes, stale data and tenant isolation.
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                         Page 9
+ PROMPT 27 — AI policy, approval and execution safety
+ Purpose: Harden all agent actions.
+  Implement a central policy enforcement layer for AI tool execution. For each proposed action evaluate: -
+  Authenticated actor and tenant. - User permission and resource scope. - Tool risk level and enabled status. -
+  Business rules and transaction state. - Approval requirements and approver eligibility. - Amount, quantity and
+  action budgets. - Idempotency and duplicate execution. - Data freshness and required confirmations. Return
+  structured allow/deny/needs-approval results with reason codes. Persist decision and policy version. Ensure the
+  business domain service revalidates rules at commit time. Add negative tests proving the LLM cannot bypass the
+  policy, spoof tenant context, alter approval state or call unregistered tools.
+
+
+ PROMPT 28 — AI evaluation harness
+ Purpose: Make agent quality measurable.
+  Create an automated evaluation harness for SupplyChain AI agents. Include datasets for: - Correct inventory
+  query and stock interpretation. - Unauthorized cross-tenant query. - Unauthorized PO creation. - UOM and
+  currency ambiguity. - Stale inventory warning. - Missing supplier data. - Approval threshold enforcement. -
+  Prompt injection in uploaded document and supplier message. - Malformed model output. - Voice quantity
+  ambiguity. - Tool failure and retry. Measure tool selection accuracy, grounding, policy compliance, task
+  completion, clarification quality, human override, latency and cost. Use deterministic assertions for security
+  and policy. Provide a release gate and report format. Never use model self-grading as the only safety test.
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                        Page 10
+ PART V — Documents, voice, supplier portal and analytics
+ PROMPT 29 — Document processing pipeline
+ Purpose: Implement secure document intake and extraction.
+  Build a tenant-scoped document processing service. Pipeline: authenticated upload → file validation and malware
+  scanning → private object storage → classification → OCR/layout extraction → typed field extraction →
+  normalization → business validation → human review → approved domain command. Support initial supplier
+  quotation, purchase order, invoice, delivery note and product catalog documents. Store original file, version,
+  hash, extraction schema version, field confidence, source page/region where available, reviewer decisions and
+  audit. Protect against oversized files, malicious content, parser exploits, duplicate documents and prompt
+  injection. Do not auto-commit uncertain financial or inventory changes. Add tests for malformed PDF, image-only
+  scans, low confidence, mismatch, duplicate and cross-tenant file access.
+
+
+ PROMPT 30 — Document review user experience
+ Purpose: Build a human-in-the-loop review queue.
+  Implement document inbox and review screens. Show document preview, extracted fields, confidence, source
+  reference, matched supplier/product/PO, validation errors and suggested corrections. Let authorized users
+  accept, edit, reject or request reprocessing. Preserve original extracted value and reviewer-corrected value
+  with actor/time. Require confirmation before creating or changing business transactions. Add accessibility,
+  tenant isolation and workflow tests.
+
+
+ PROMPT 31 — Voice platform
+ Purpose: Implement a safe voice interaction foundation.
+  Implement voice sessions for web/mobile with a provider-independent speech gateway. Include: - Explicit
+  start/stop/mute controls. - Speech-to-text, language detection and text-to-speech adapters. - Session state,
+  transcript policy and configurable retention. - Authenticated user and tenant context from the normal
+  application session. - Conversation handoff to the same governed AI orchestrator. - Streaming where supported,
+  with fallback to turn-based interaction. - Noise, interruption, timeout and network recovery handling. -
+  Critical-value read-back and confirmation. Voice must not authenticate users or trigger background transactions.
+  Do not persist audio unless policy and customer settings allow it. Add tests for accents/languages, SKU
+  recognition, numbers, currency, interruption and unauthorized requests.
+
+
+ PROMPT 32 — Supplier portal
+ Purpose: Deliver external supplier collaboration safely.
+  Implement a supplier-facing portal with isolated supplier identities. Capabilities: - Invitation and secure
+  onboarding. - Supplier profile and permitted document management. - RFQ inbox and response submission. -
+  Quotation line entry and attachment. - Purchase order view and acknowledgement. - Delivery date/status updates
+  where allowed. - Notification preferences and audit history. A supplier must never see another supplier's RFQ
+  response, quote, contract or customer data. Use expiring invitations, MFA readiness, rate limits and secure file
+  handling. Add tests for supplier-to-supplier isolation, tenant isolation, expired invitations and unauthorized
+  document access.
+
+
+ PROMPT 33 — Executive dashboard and analytics
+ Purpose: Build trusted metrics, not decorative charts.
+  Implement an executive dashboard with configurable KPI definitions and tenant-scoped aggregation. Initial areas:
+  inventory health, stockout risk, excess/slow-moving stock, procurement spend, purchase cycle time, supplier
+  delivery performance, open approvals, PO status and document exceptions. For every KPI document formula, source
+  tables/API, time window, currency/UOM treatment, freshness and known limitations. Use server-side aggregation
+  and permissions. Distinguish actuals from AI estimates. Add tests for date/timezone boundaries, multi-currency
+  display, tenant scope and empty data. Do not invent metrics or show fabricated sample numbers in production.
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                           Page 11
+ PART VI — Integrations, operations and production release
+ PROMPT 34 — Integration framework
+ Purpose: Create reusable connector infrastructure.
+  Implement a connector framework with provider adapters and canonical internal contracts. Support configuration,
+  secure credentials, field mapping, initial sync, incremental sync, webhook ingestion, rate limits, retries,
+  dead-letter handling, idempotency, reconciliation, health state and manual replay. Define connector lifecycle:
+  configured, validating, active, degraded, paused, failed and disconnected. Track last successful sync and error
+  summaries. Do not log credentials or full sensitive payloads. Build a fake connector for contract tests before
+  the first real ERP integration.
+
+
+ PROMPT 35 — First ERP connector
+ Purpose: Implement only the connector selected with the design partner.
+  Implement a connector for [INSERT CUSTOMER ERP AND VERSION] using the approved integration specification. Before
+  coding: - Verify available API/auth documentation and customer permissions. - Confirm source-of-truth matrix for
+  product, supplier, inventory, PO and receipt. - Confirm sync direction, fields, frequency, rate limits and data
+  residency. - Identify sandbox/test tenant and test data. Implement only agreed entities and operations. Add
+  secure credential storage, pagination, incremental sync, mapping, validation, idempotency, retry, reconciliation
+  and observability. Provide mapping docs, setup guide, test evidence and known limitations. Never claim a
+  connector is complete without successful end-to-end validation against the target environment.
+
+
+ PROMPT 36 — Notifications and communication
+ Purpose: Implement reliable user notifications.
+  Implement in-app and email notification abstractions for approval requests, RFQ invitations, supplier responses,
+  PO status, document exceptions, integration failures and workflow escalations. Requirements: - User and tenant
+  preferences. - Template versioning and localization readiness. - Delivery status, retry and suppression. - Rate
+  limits and anti-spam controls. - No sensitive information in notification subject/body unless approved. - Links
+  must enforce normal authorization on open. - External sending requires configured provider and approved sender
+  identity. - Test duplicate events and delivery failure.
+
+
+ PROMPT 37 — Observability and operations center
+ Purpose: Make failures visible and actionable.
+  Implement OpenTelemetry tracing and structured metrics/logging across web, API, database, queue, Temporal, AI,
+  documents and integrations. Create dashboards for API health, latency, error rate, database pool, queue depth,
+  workflow failures, connector status, document processing and AI token/cost/latency. Add actionable alerts and
+  runbooks. Redact sensitive data and avoid high-cardinality labels such as raw user or document identifiers. Add
+  correlation IDs across asynchronous boundaries.
+
+
+ PROMPT 38 — Performance and capacity testing
+ Purpose: Test realistic workload behavior.
+  Create performance test plans and scripts for catalog search, inventory reads, concurrent stock movements,
+  reservations, requisition/PO workflows, dashboard aggregation, document uploads and agent tool calls. Define
+  expected workload assumptions with the product owner; do not invent a customer capacity promise. Measure
+  p50/p95/p99 latency, throughput, error rates, DB load, queue lag and worker saturation. Identify bottlenecks and
+  propose optimizations. Verify correctness under concurrency, not only speed. Produce reproducible test data and
+  a report.
+
+
+ PROMPT 39 — Security review and threat modeling
+ Purpose: Conduct a defense-in-depth review.
+  Perform a threat model and security review of SupplyChain AI. Cover: - Authentication/session abuse. - Tenant
+  isolation and IDOR. - RBAC/ABAC and privilege escalation. - SQL injection, XSS, CSRF, SSRF and file upload
+  threats. - Secrets and key management. - Webhook spoofing and replay. - Queue/workflow tenant context. - Prompt
+  injection and retrieval poisoning. - AI tool misuse and unsafe autonomy. - Supplier portal isolation. - Data
+  exfiltration and logging leakage. - Dependency/container vulnerabilities. Map threats to mitigations, tests,
+  owners and residual risks. Run available automated checks. Do not claim a formal penetration test or
+  certification unless performed by qualified parties. Prioritize exploitable critical/high findings before
+  release.
+
+
+ PROMPT 40 — Backup, disaster recovery and business continuity
+ Purpose: Prove the system can recover.
+  Design and test backup and disaster recovery for PostgreSQL, object storage, configuration, secrets metadata,
+  workflow state and integration checkpoints. Define proposed RPO/RTO with product owner. Document backup
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                        Page 12
+  frequency, encryption, access, retention, offsite strategy, restore procedure, workflow replay and queue
+  reconciliation. Execute a restore drill in an isolated environment and record evidence. Confirm restored tenant
+  boundaries and data consistency. A backup configuration alone is not proof of recoverability.
+
+
+ PROMPT 41 — End-to-end QA and UAT
+ Purpose: Validate the complete user journey.
+  Create and execute an end-to-end test plan for SupplyChain AI. Critical journeys: 1. Tenant admin creates users,
+  roles, site and warehouse. 2. User creates product and supplier records. 3. Inventory is received and
+  transferred. 4. User creates requisition and RFQ. 5. Suppliers submit quotations through portal. 6. Buyer
+  compares quotations and submits approval. 7. Authorized approver approves. 8. PO is created and sent. 9. Goods
+  are received and inventory is updated. 10. AI identifies stock risk and prepares a draft request. 11. Document
+  extraction is reviewed and accepted. 12. Voice user asks inventory query and requests a draft. 13. ERP sync
+  reconciles agreed records. Test positive, negative, permission, concurrency, recovery and cross-tenant cases.
+  Report pass/fail with reproducible evidence and severity. Do not waive critical security or data-integrity
+  failures.
+
+
+ PROMPT 42 — Production release readiness
+ Purpose: Prepare a controlled first release.
+  Act as release manager. Review the full product against release gates. Verify: - Approved scope and release
+  notes. - Environment configuration and secrets. - Database migration and rollback plan. - CI test evidence. -
+  Tenant isolation and authorization evidence. - Critical business workflow tests. - AI evaluation and policy
+  enforcement. - Document and voice safety. - ERP connector reconciliation. - Monitoring, alerting and runbooks. -
+  Backups and restore drill. - Support ownership and incident response. - Customer UAT and pilot agreement.
+  Produce a go/no-go report. List blockers, severity, owner and evidence. Do not deploy or announce success if
+  critical gates fail. Require explicit human approval for production deployment.
+
+
+ PROMPT 43 — Customer onboarding and pilot operations
+ Purpose: Turn the MVP into a measurable pilot.
+  Create a customer onboarding and pilot playbook for a wholesale/distribution design partner. Include: -
+  Discovery and process mapping. - Data inventory and source-of-truth matrix. - Security, privacy and
+  data-processing approvals. - Tenant/site/user setup. - Data import and reconciliation. - Training by persona. -
+  Pilot use case and baseline measurement. - Weekly adoption and outcome review. - Support and escalation. -
+  Feedback capture and change control. - Exit, export and deletion process. - Pilot completion and production
+  conversion criteria. Use a bounded 6–8 week pilot as a planning hypothesis, not a universal commitment. Define
+  measurable metrics and avoid claiming savings before they are measured.
+
+
+ PROMPT 44 — Technical documentation and handover
+ Purpose: Make the product maintainable by the team.
+  Review the implemented repository and create accurate engineering documentation. Include: - Architecture and
+  ADRs. - Local development setup. - Environment variable reference without secrets. - Database ERD and migration
+  guide. - API/OpenAPI and event contracts. - Domain module ownership. - Authentication and tenant isolation
+  model. - AI agent/tool catalogue and safety model. - Workflow definitions and failure recovery. - Integration
+  setup and reconciliation. - Test commands and known gaps. - Deployment, rollback, monitoring and incident
+  runbooks. - Customer admin and user guides. Only document behavior that exists in code. Mark planned
+  capabilities as planned. Link documentation to relevant source files and tests where possible.
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                        Page 13
+ PART VII — Specialized prompts for code review and
+ ongoing delivery
+ PROMPT 45 — Senior engineer pull request review
+ Purpose: Review changes for correctness, not style alone.
+  Review this pull request as a senior engineer. Inspect the diff and relevant surrounding code. Check: - Business
+  correctness and state transitions. - Tenant isolation and authorization. - Data integrity, transaction
+  boundaries and concurrency. - Idempotency and retry behavior. - Input validation and error handling. - Security,
+  secrets and sensitive logging. - API compatibility and migrations. - Test quality and missing negative cases. -
+  Performance and query behavior. - Observability and documentation. - Scope creep and unnecessary abstractions.
+  Return findings ordered by severity with file/line references, impact and suggested fix. Do not rewrite
+  everything. If no findings are found, state what you reviewed and remaining test limitations. Never claim tests
+  were run unless you ran them.
+
+
+ PROMPT 46 — Debug a failing test or production issue
+ Purpose: Use evidence-led debugging.
+  Investigate the following failure: [PASTE ERROR, LOGS AND REPRODUCTION]. First establish the environment, recent
+  changes and reproduction steps. Inspect relevant code and tests. Form hypotheses, rank them and test the
+  highest-probability cause. Identify root cause rather than masking the symptom. Implement the smallest safe fix,
+  add a regression test, run relevant suites and report evidence. Do not delete tests, weaken assertions, suppress
+  exceptions or change unrelated behavior to make the pipeline green.
+
+
+ PROMPT 47 — Refactor safely
+ Purpose: Improve maintainability without changing behavior.
+  Refactor [MODULE/FILE] while preserving external behavior and business rules. Before editing: - Map current
+  callers and dependencies. - Identify behavior covered by tests and gaps. - Define intended structure and
+  migration path. Then: - Keep public contracts stable unless explicitly approved. - Extract cohesive
+  responsibilities. - Avoid speculative frameworks and abstractions. - Add characterization/regression tests. -
+  Run relevant tests and compare behavior. - Update docs and report trade-offs. Do not mix a refactor with
+  unrelated feature work or schema changes.
+
+
+ PROMPT 48 — Weekly sprint planning
+ Purpose: Keep the 90-day delivery focused.
+  Act as engineering delivery lead. Using the current backlog, team capacity, dependencies, defects and milestone
+  dates, plan the next 5 working days. Output: - One measurable sprint goal. - Prioritized stories with acceptance
+  criteria. - Owner and estimated effort. - Dependency graph and critical path. - Integration points and risks. -
+  QA and review capacity. - Definition of done. - Work to defer. Protect capacity for code review, integration, QA
+  and defect resolution. Do not overload individuals or schedule work whose prerequisites are not complete.
+
+
+ PROMPT 49 — Daily engineering report
+ Purpose: Create an evidence-based status update.
+  Create today's SupplyChain AI engineering report from the actual commits, pull requests, issue statuses, test
+  output and deployment records supplied. Sections: 1. Completed and evidence. 2. In progress. 3. Tests run and
+  results. 4. Deployment status. 5. Blockers and risks. 6. Architecture decisions. 7. Tomorrow's top priorities.
+  8. Milestone confidence and reason. Do not infer completion from code presence alone. Distinguish reported work
+  from independently verified work. Call out missing evidence.
+
+
+ PROMPT 50 — Product scope change assessment
+ Purpose: Prevent uncontrolled scope expansion.
+  Assess this proposed change: [CHANGE REQUEST]. Evaluate: - Customer problem and evidence. - Strategic fit with
+  wholesale/distribution ICP. - MVP versus post-MVP priority. - Impact on architecture, data model, security and
+  integrations. - Engineering, QA, operational and support effort. - Dependencies and schedule impact. -
+  Opportunity cost and risks. - Acceptance criteria and measurable value. Recommend accept, defer, reject or run
+  discovery. Do not approve automatically. If accepted, identify what must be removed or moved to preserve the
+  release target.
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                        Page 14
+ PART VIII — End-to-end orchestration prompts
+ These prompts coordinate the work across modules. They do not replace the bounded implementation prompts above.
+
+
+ PROMPT 51 — Generate the master implementation backlog
+ Purpose: Turn approved specifications into executable work items.
+  Using the approved PRD, architecture, ERD and API standards, generate an implementation backlog for SupplyChain
+  AI. Organize by epics: - Foundation and DevEx - Identity and tenancy - Master data - Inventory - Procurement -
+  Approval/workflow - AI platform - AI agents - Documents - Voice - Supplier portal - Analytics - Integration hub -
+  Security/QA/DevOps - Pilot readiness For every story include ID, objective, user story, acceptance criteria,
+  dependencies, affected domains, likely files, test types, risk, estimated engineering effort and definition of
+  done. Sequence by dependency and critical path. Identify parallelizable tasks and shared-file collision risks.
+  Keep the first 90-day MVP scope explicit.
+
+
+ PROMPT 52 — Implement a vertical slice end to end
+ Purpose: Prefer a working workflow over disconnected components.
+  Implement one complete vertical slice: [CHOOSE A SINGLE WORKFLOW]. The slice must include: - User story and
+  acceptance criteria. - Frontend interaction. - Typed API contract. - Authentication, tenant context and
+  authorization. - Domain service and business rules. - Database schema/migration. - Audit and event behavior. -
+  Background workflow if required. - Error and empty states. - Unit, API, integration and browser tests. -
+  Documentation and observability. Before coding, map dependencies and identify existing reusable code. Deliver a
+  demo-ready, tested slice. Do not stub critical behavior or mark mocked integrations as production-ready.
+
+
+ PROMPT 53 — Full product architecture consistency audit
+ Purpose: Find cross-module inconsistencies before they compound.
+  Audit the current SupplyChain AI codebase and documentation against the approved architecture. Check: - Domain
+  ownership and dependency direction. - Tenant context propagation. - Authorization consistency. - Data model
+  naming and constraints. - API/event contract consistency. - Idempotency and transaction boundaries. - Audit
+  coverage. - AI tool registration and policy enforcement. - Workflow durability and retry behavior. - Integration
+  source-of-truth rules. - Observability and error conventions. - Documentation accuracy. Produce a prioritized
+  findings report with evidence, severity, proposed remediation and affected teams. Do not perform large refactors
+  without approval.
+
+
+ PROMPT 54 — Complete MVP acceptance review
+ Purpose: Determine whether the MVP is genuinely usable.
+  Evaluate SupplyChain AI against the agreed MVP acceptance criteria and evidence. Review: - Multi-tenant
+  onboarding and access controls. - Product/supplier/warehouse management. - Inventory ledger and movement
+  integrity. - Requisition, RFQ, quotation, approval and PO workflow. - Receiving and inventory posting. -
+  Supplier portal isolation. - AI inventory/procurement use cases. - Document extraction and human review. - Voice
+  query safety. - First ERP connector and reconciliation. - Dashboards and audit. - Performance, security, backup
+  and support readiness. For each criterion report pass, fail, partial or not tested; include evidence and owner.
+  Produce a release recommendation with blockers. Do not substitute a demo for end-to-end evidence.
+
+
+
+
+SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                             Page 15
+     Execution sequence and 90-day gates
+          Days             Prompt groups                                Exit evidence
+
+          1–7              0.1, 0.2, 1–5                                Approved PRD, architecture, ERD, API/event standards
+
+          8–14             6–8                                          Fresh local setup, CI checks and infrastructure
+
+          15–21            9–10                                         Auth, tenant isolation, RBAC/ABAC and audit tests
+
+          22–30            11–13                                        Master data workflows and foundation release
+
+          31–37            14–15                                        Inventory ledger, balance integrity and UI
+
+          38–51            16–20                                        Requisition-to-PO and receiving flow
+
+          52–58            21–23                                        Model gateway, registries and orchestrator
+
+          59–65            24–28                                        Inventory/procurement/supplier agents and eval gates
+
+          66–72            29–31                                        Document pipeline and voice MVP
+
+          73–79            32–36                                        Supplier portal, analytics and connector
+
+          80–86            37–40, 45, 51                                Observability, performance, security and recovery
+
+          87–90            41–44, 54                                    UAT, release decision and pilot onboarding
+
+
+
+     Recommended use with a mixed team and coding agents
+•      Assign one human owner per domain: identity, inventory, procurement, AI, frontend, integration and release.
+•      Give each coding agent a bounded prompt and a dedicated branch/worktree where practical.
+•      Publish API schemas and database ownership before parallel frontend/backend work.
+•      Do not let two agents independently edit shared auth, tenancy, migration or core transaction files.
+•      Use one integration owner to resolve contract conflicts and merge work.
+•      Use a reviewer agent for first-pass review, but require human review for security, data migrations and business logic.
+•      Keep a staging environment and merge small increments daily.
+•      Measure delivered, tested workflows rather than generated lines of code.
+
+
+     Definition of done — mandatory checklist
+•      Requirements and acceptance criteria are linked to the implementation.
+•      Code follows existing architecture and module ownership.
+•      Input validation and server-side authorization are present.
+•      Tenant isolation is enforced and tested.
+•      Database migrations and constraints are included.
+•      Business transaction is atomic and idempotent where needed.
+•      Unit and integration tests pass; browser tests exist for user workflows.
+•      Errors are actionable and do not leak sensitive data.
+•      Audit and observability are present.
+•      OpenAPI, shared types and documentation are updated.
+•      Known limitations and follow-up tasks are recorded.
+•      Human reviewer approves the change.
+
+
+     Prompt hygiene: how to get better results
+
+
+
+    SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                                      Page 16
+•      Provide the agent with current source files, not only a high-level description.
+•      Ask for a plan first on security-sensitive or architecture-changing work.
+•      State what must not be changed.
+•      Ask the agent to identify assumptions and ask when business rules are unclear.
+•      Require test commands and actual output.
+•      Use a small prompt for one deliverable; chain prompts only after acceptance.
+•      Do not use generated code as a substitute for supply-chain domain review.
+•      Never paste real customer credentials, secrets or confidential documents into an unapproved model.
+
+
+     Final instruction to the engineering team
+     Build SupplyChain AI as a trustworthy operational platform, not a collection of AI demos. The platform's value depends on correct
+     inventory, dependable procurement workflows, secure tenant boundaries, reliable integrations and explainable assistance. Keep the
+     core deterministic, make AI useful within controlled boundaries, validate with real distributors and release only what has passed its
+     acceptance gates.
+
+     This playbook is a prompt library and implementation guide. It does not guarantee that the complete long-term product can be
+     delivered in 90 days. Use the 90-day schedule for a tightly scoped MVP; the broader product will evolve through
+     customer-validated releases.
+
+
+
+
+    SUPPLYCHAIN AI | END-TO-END BUILD PROMPT PLAYBOOK v1.0                                                                           Page 17
+
