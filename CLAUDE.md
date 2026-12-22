@@ -25,7 +25,7 @@ SupplyChain AI is a multi-tenant SaaS platform for wholesale and distribution co
 | Observability | OpenTelemetry, Prometheus/Grafana, structured logs |
 | Deployment | Docker; managed container services initially |
 
-Monorepo layout, ownership and import rules: [docs/engineering/repository.md](docs/engineering/repository.md). Commands: `make help` (pnpm runs via corepack; Python via `uv run`). Before finishing any task run `make check`; after API changes run `make api-generate`.
+Monorepo layout, ownership and import rules: [docs/engineering/repository.md](docs/engineering/repository.md). Commands: `make help` (pnpm runs via corepack; Python via `uv run`). Before finishing any task run `make check`; after API changes run `make api-generate`. Local infrastructure: `make infra-up db-migrate`, then `make test-integration` (see [local-environment.md](docs/engineering/local-environment.md)).
 
 ## Engineering rules
 
@@ -72,6 +72,7 @@ Requirements linked · follows architecture/module ownership · input validation
 | 1 | 4 ERD/data dictionary | Accepted to proceed (choices C-01..14 open) | [docs/04-data-model/erd.md](docs/04-data-model/erd.md), [data dictionary](docs/04-data-model/data-dictionary.md) |
 | 1 | 5 API/event standards | Accepted to proceed | [docs/05-api/api-standards.md](docs/05-api/api-standards.md), [endpoints](docs/05-api/endpoint-catalog.md), [events](docs/05-api/events.md), [OpenAPI common](docs/05-api/openapi/common.yaml) |
 | 2 | 6 Monorepo bootstrap | Done (awaiting review) | [README](README.md), [repository.md](docs/engineering/repository.md) |
-| 2+ | 7–54 | Not started | — |
+| 2 | 7 Docker local environment | Done (awaiting review) | [local-environment.md](docs/engineering/local-environment.md), migration M01 |
+| 2+ | 8–54 | Not started | — |
 
 Update this table as stages pass their review gate.

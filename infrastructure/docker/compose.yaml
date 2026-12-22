@@ -1,0 +1,411 @@
+# SupplyChain AI — local development environment (Prompt 7). Not for production.
+# Use the Makefile (`make infra-up`, `make help`); it passes --env-file .env.
+# Guide: docs/engineering/local-environment.md
+#
+# Services start on their own; the containerised application processes are in the `apps`
+# profile (`make stack-up`). Everything listens on 127.0.0.1 only.
+
+name: scai
+
+x-restart: &restart
+  restart: unless-stopped
+
+x-logging: &logging
+  logging:
+    driver: local
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-app-env: &app-env
+  SCAI_ENVIRONMENT: local
+  SCAI_LOG_LEVEL: ${SCAI_LOG_LEVEL:-INFO}
+  SCAI_LOG_FORMAT: json
+  SCAI_RELEASE: dev
+  SCAI_HEALTH_HOST: 0.0.0.0
+
+services:
+  # ---------------------------------------------------------------- infrastructure
+  postgres:
+    <<: [*restart, *logging]
+    build:
+      context: postgres
+    image: scai/postgres:17-pgvector
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${SCAI_PG_SUPERUSER_PASSWORD:?run make .env first}
+      POSTGRES_DB: postgres
+      SCAI_DB_MIGRATOR_PASSWORD: ${SCAI_DB_MIGRATOR_PASSWORD:?run make .env first}
+      SCAI_DB_APP_PASSWORD: ${SCAI_DB_APP_PASSWORD:?run make .env first}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - max_connections=200
+      - -c
+      - log_min_duration_statement=500
+    ports:
+      - 127.0.0.1:${SCAI_PG_HOST_PORT:-55432}:5432
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/10-roles-and-database.sh:/docker-entrypoint-initdb.d/10-roles-and-database.sh:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d scai -h 127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+    shm_size: 256mb
+    deploy:
+      resources:
+        limits: { memory: 1g }
+
+  redis:
+    <<: [*restart, *logging]
+    image: public.ecr.aws/docker/library/redis:8.4-alpine
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+      - --requirepass
+      - ${SCAI_REDIS_PASSWORD:?run make .env first}
+    environment:
+      REDISCLI_AUTH: ${SCAI_REDIS_PASSWORD}
+    ports:
+      - 127.0.0.1:${SCAI_REDIS_HOST_PORT:-56379}:6379
+    volumes:
+      - redis-data:/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits: { memory: 384m }
+
+  rabbitmq:
+    <<: [*restart, *logging]
+    image: public.ecr.aws/docker/library/rabbitmq:4.4-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: scai_admin
+      RABBITMQ_DEFAULT_PASS: ${SCAI_RABBITMQ_ADMIN_PASSWORD:?run make .env first}
+      RABBITMQ_DEFAULT_VHOST: scai
+    ports:
+      - 127.0.0.1:${SCAI_RABBITMQ_HOST_PORT:-55672}:5672
+      - 127.0.0.1:${SCAI_RABBITMQ_UI_HOST_PORT:-15672}:15672
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 18
+      start_period: 20s
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  rabbitmq-setup:
+    <<: *logging
+    image: public.ecr.aws/docker/library/rabbitmq:4.4-management-alpine
+    entrypoint: ["/setup/rabbitmq-setup.sh"]
+    environment:
+      RABBITMQ_ADMIN_PASSWORD: ${SCAI_RABBITMQ_ADMIN_PASSWORD}
+      SCAI_RABBITMQ_APP_PASSWORD: ${SCAI_RABBITMQ_APP_PASSWORD:?run make .env first}
+    volumes:
+      - ./scripts/rabbitmq-setup.sh:/setup/rabbitmq-setup.sh:ro
+    networks: [data]
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+    restart: "no"
+
+  minio:
+    <<: [*restart, *logging]
+    # MinIO no longer publishes community images; Chainguard rebuilds MinIO from source.
+    # Pinned by digest (Chainguard's free tier only offers :latest). Update deliberately.
+    image: cgr.dev/chainguard/minio@sha256:bfa661bc333439608b9b8c84e97db9c9129345c03f200de971f75ab80f97f01b
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: scai-admin
+      MINIO_ROOT_PASSWORD: ${SCAI_MINIO_ROOT_PASSWORD:?run make .env first}
+      MINIO_BROWSER_REDIRECT_URL: http://127.0.0.1:${SCAI_MINIO_UI_HOST_PORT:-59001}
+    ports:
+      - 127.0.0.1:${SCAI_MINIO_HOST_PORT:-59000}:9000
+      - 127.0.0.1:${SCAI_MINIO_UI_HOST_PORT:-59001}:9001
+    volumes:
+      - minio-data:/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  minio-setup:
+    <<: *logging
+    image: cgr.dev/chainguard/minio@sha256:bfa661bc333439608b9b8c84e97db9c9129345c03f200de971f75ab80f97f01b
+    entrypoint: ["/bin/sh", "/setup/setup.sh"]
+    environment:
+      MINIO_ROOT_USER: scai-admin
+      MINIO_ROOT_PASSWORD: ${SCAI_MINIO_ROOT_PASSWORD}
+      SCAI_S3_ACCESS_KEY_ID: ${SCAI_S3_ACCESS_KEY_ID:?run make .env first}
+      SCAI_S3_SECRET_ACCESS_KEY: ${SCAI_S3_SECRET_ACCESS_KEY:?run make .env first}
+    volumes:
+      - ./minio/setup.sh:/setup/setup.sh:ro
+      - ./minio/app-policy.json:/setup/app-policy.json:ro
+    networks: [data]
+    depends_on:
+      minio: { condition: service_healthy }
+    restart: "no"
+
+  temporal:
+    <<: [*restart, *logging]
+    # Temporal CLI dev server: single process, SQLite file on a named volume, built-in UI.
+    # Pinned by digest (CLI 1.11.0, server 1.33.0). Staging/production use Temporal Cloud (AA-03).
+    image: temporalio/temporal:1.11.0@sha256:6a61f3ebaed5f315cec908d140fc2837d2f81ff8bacd006cbbcb9ad7285ed1fa
+    command:
+      - server
+      - start-dev
+      - --ip
+      - 0.0.0.0
+      - --db-filename
+      - /home/temporal/temporal.db
+      - --namespace
+      - scai
+      - --ui-port
+      - "8233"
+      - --log-level
+      - warn
+    ports:
+      - 127.0.0.1:${SCAI_TEMPORAL_HOST_PORT:-7233}:7233
+      - 127.0.0.1:${SCAI_TEMPORAL_UI_HOST_PORT:-8233}:8233
+    volumes:
+      - temporal-data:/home/temporal
+    networks: [data]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "temporal",
+          "operator",
+          "namespace",
+          "describe",
+          "--namespace",
+          "scai",
+          "--address",
+          "127.0.0.1:7233",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  # ---------------------------------------------------------------- application (profile: apps)
+  migrate:
+    <<: *logging
+    profiles: [apps]
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/python.Dockerfile
+      args: { APP_PACKAGE: scai }
+    image: scai/api:dev
+    command: ["scai-migrate"]
+    environment:
+      <<: *app-env
+      SCAI_MIGRATION_DATABASE_URL: postgresql+psycopg://scai_migrator:${SCAI_DB_MIGRATOR_PASSWORD}@postgres:5432/scai
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: [*restart, *logging]
+    profiles: [apps]
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/python.Dockerfile
+      args: { APP_PACKAGE: scai }
+    image: scai/api:dev
+    command: ["uvicorn", "scai.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *app-env
+      SCAI_EXPOSE_API_DOCS: "true"
+      SCAI_DATABASE_URL: postgresql+psycopg://scai_app:${SCAI_DB_APP_PASSWORD}@postgres:5432/scai
+    ports:
+      - 127.0.0.1:${SCAI_API_HOST_PORT:-8000}:8000
+    networks: [data, edge, ai]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/readyz', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  ai-engine:
+    <<: [*restart, *logging]
+    profiles: [apps]
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/python.Dockerfile
+      args: { APP_PACKAGE: scai_ai_engine }
+    image: scai/ai-engine:dev
+    command:
+      [
+        "uvicorn",
+        "scai_ai_engine.main:create_app",
+        "--factory",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8100",
+      ]
+    environment:
+      SCAI_AI_ENVIRONMENT: local
+      SCAI_AI_MODEL_PROVIDER: mock
+    ports:
+      - 127.0.0.1:${SCAI_AI_HOST_PORT:-8100}:8100
+    # The AI engine has no route to the data network: it reaches business data only via the API.
+    networks: [ai]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request as u; u.urlopen('http://127.0.0.1:8100/readyz', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  workflow-worker:
+    <<: [*restart, *logging]
+    profiles: [apps]
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/python.Dockerfile
+      args: { APP_PACKAGE: scai_workflow_worker }
+    image: scai/workflow-worker:dev
+    command: ["workflow-worker"]
+    environment:
+      <<: *app-env
+    networks: [data]
+    depends_on:
+      temporal: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request as u; u.urlopen('http://127.0.0.1:8091/readyz', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    deploy:
+      resources:
+        limits: { memory: 256m }
+
+  document-worker:
+    <<: [*restart, *logging]
+    profiles: [apps]
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/python.Dockerfile
+      args: { APP_PACKAGE: scai_document_worker }
+    image: scai/document-worker:dev
+    command: ["document-worker"]
+    environment:
+      <<: *app-env
+    networks: [data]
+    depends_on:
+      minio-setup: { condition: service_completed_successfully }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request as u; u.urlopen('http://127.0.0.1:8092/readyz', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    deploy:
+      resources:
+        limits: { memory: 256m }
+
+  web:
+    <<: [*restart, *logging]
+    profiles: [apps]
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/web.Dockerfile
+    image: scai/web:dev
+    environment:
+      SCAI_API_BASE_URL: http://api:8000
+    ports:
+      - 127.0.0.1:${SCAI_WEB_HOST_PORT:-3000}:3000
+    # The web tier reaches only the API, never the databases or brokers.
+    networks: [edge]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+networks:
+  data: {}
+  edge: {}
+  ai: {}
+
+volumes:
+  postgres-data: {}
+  redis-data: {}
+  rabbitmq-data: {}
+  minio-data: {}
+  temporal-data: {}

@@ -8,10 +8,14 @@ dependencies = [
   "uvicorn[standard]",
   "pydantic",
   "pydantic-settings",
+  "sqlalchemy[asyncio]>=2.0",
+  "psycopg[binary]>=3.2",
+  "alembic>=1.14",
 ]
 
 [project.scripts]
 scai-export-openapi = "scai.export_openapi:main"
+scai-migrate = "scai.migrate:main"
 
 [build-system]
 requires = ["hatchling"]

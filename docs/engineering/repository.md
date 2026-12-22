@@ -8,7 +8,8 @@ Implements [ADR-0011](../03-architecture/adr/0011-repo-layout-and-module-rules.m
 apps/
   api/                 FastAPI modular monolith — package `scai` (all business rules and writes)
     src/scai/shared/   shared kernel: settings, errors, correlation ids, logging, worker helpers
-    src/scai/platform/ cross-cutting HTTP (errors, correlation), health; later identity/tenancy/authz/audit
+    src/scai/platform/ cross-cutting HTTP (errors, correlation), health, database engine; later identity/tenancy/authz/audit
+    src/scai/migrations/ Alembic migrations, run with `scai-migrate` as scai_migrator
     src/scai/<module>/ business modules, added from Prompt 9 onward (none exist yet)
     openapi.json       committed, generated API contract (make api-generate)
   workflow-worker/     Temporal worker process — package `scai_workflow_worker`, depends on `scai`
@@ -20,7 +21,7 @@ packages/
   shared-types/        `@scai/shared-types` — hand-written shared TS types (DecimalString, Problem)
   ui/                  `@scai/ui` — shared UI components (shadcn/ui design system in Prompt 15)
   config/              `@scai/config` — shared tsconfig
-infrastructure/docker/ Docker Compose and images (Prompt 7)
+infrastructure/docker/ Docker Compose dev environment and app images (docs/engineering/local-environment.md)
 monitoring/            dashboards and alert rules (Prompt 37)
 deployment/            infrastructure as code and deploy config (Prompt 8 / ADR-0008)
 tests/e2e/             cross-app Playwright tests (from Prompt 15)

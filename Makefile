@@ -21,8 +21,8 @@ install: ## Install Python and Node dependencies and git hooks
 	$(PNPM) install --frozen-lockfile
 	$(UV) run pre-commit install
 
-.env: ## Create .env from .env.example (placeholders only)
-	cp .env.example .env
+.env: ## Create .env from .env.example with fresh random local secrets
+	python3 infrastructure/docker/scripts/make_env.py .env.example .env
 
 ## ---------- run locally (each in its own terminal) ----------
 .PHONY: dev-api dev-ai dev-web dev-workflow-worker dev-document-worker
@@ -40,6 +40,54 @@ dev-workflow-worker: ## Run the workflow worker (health on :8091)
 
 dev-document-worker: ## Run the document worker (health on :8092)
 	$(UV_RUN) document-worker
+
+## ---------- local infrastructure (Docker) ----------
+COMPOSE := docker compose -f infrastructure/docker/compose.yaml --env-file .env
+
+.PHONY: infra-up infra-down infra-ps infra-logs infra-health infra-reset db-migrate db-psql \
+	stack-up stack-down test-integration
+infra-up: .env ## Start Postgres, Redis, RabbitMQ, MinIO and Temporal, then wait until healthy
+	$(COMPOSE) up -d --build --wait postgres redis rabbitmq minio temporal
+	$(COMPOSE) up --no-log-prefix rabbitmq-setup minio-setup
+
+infra-down: ## Stop containers (data volumes are kept)
+	$(COMPOSE) --profile apps down
+
+infra-ps: ## Show container status and health
+	$(COMPOSE) --profile apps ps --all
+
+infra-logs: ## Follow logs (one service: make infra-logs s=postgres)
+	$(COMPOSE) --profile apps logs -f --tail=100 $(s)
+
+infra-health: ## Check every local dependency and print one line each
+	@$(COMPOSE) exec -T postgres pg_isready -q -U postgres -d scai && echo "postgres  ok" || echo "postgres  FAILING"
+	@$(COMPOSE) exec -T redis redis-cli ping | grep -q PONG && echo "redis     ok" || echo "redis     FAILING"
+	@$(COMPOSE) exec -T rabbitmq rabbitmq-diagnostics -q check_port_connectivity >/dev/null && echo "rabbitmq  ok" || echo "rabbitmq  FAILING"
+	@$(COMPOSE) exec -T minio mc ready local >/dev/null && echo "minio     ok" || echo "minio     FAILING"
+	@$(COMPOSE) exec -T temporal temporal operator namespace describe --namespace scai --address 127.0.0.1:7233 >/dev/null && echo "temporal  ok" || echo "temporal  FAILING"
+
+infra-reset: ## DELETE all local data (volumes) and start again from scratch; asks first
+	@read -p "Delete ALL local SupplyChain AI data (Postgres, Redis, RabbitMQ, MinIO, Temporal)? [y/N] " ans && [ "$$ans" = y ]
+	$(COMPOSE) --profile apps down --volumes --remove-orphans
+	$(MAKE) infra-up db-migrate
+
+db-migrate: .env ## Apply database migrations (as scai_migrator)
+	$(UV) run --env-file .env scai-migrate upgrade head
+
+db-psql: ## Open psql in the local database as the runtime role (scai_app)
+	$(COMPOSE) exec postgres sh -c 'psql "postgresql://scai_app:$$SCAI_DB_APP_PASSWORD@127.0.0.1/scai"'
+
+APP_SERVICES := api ai-engine workflow-worker document-worker web
+
+stack-up: infra-up ## Run infrastructure AND all apps in containers (builds images, runs migrations)
+	$(COMPOSE) --profile apps build
+	$(COMPOSE) --profile apps up -d --wait $(APP_SERVICES)
+
+stack-down: ## Stop the containerised apps and infrastructure (data kept)
+	$(COMPOSE) --profile apps down
+
+test-integration: .env ## Integration tests against the local infrastructure (needs make infra-up db-migrate)
+	$(UV) run --env-file .env pytest -m integration
 
 ## ---------- API contract ----------
 .PHONY: api-generate api-check

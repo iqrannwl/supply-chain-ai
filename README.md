@@ -15,22 +15,22 @@ The repository is built stage by stage from the [build playbook](docs/playbook/p
 
 ## Current state
 
-Stage 2 has started: the monorepo, its tooling and minimal app shells exist. **No business modules are implemented yet.** Each app only validates its settings and serves health endpoints.
+Stage 2 is in progress: the monorepo, tooling, app shells and the local Docker environment exist, plus the first database migration (roles, grants and tenant/append-only helpers). **No business modules are implemented yet.**
 
-| App                 | Path                   | Port          | What it does today                                                                 |
-| ------------------- | ---------------------- | ------------- | ---------------------------------------------------------------------------------- |
-| API (FastAPI)       | `apps/api`             | 8000          | `/healthz`, `/readyz`, OpenAPI at `/api/v1/docs`, correlation IDs, RFC 9457 errors |
-| AI engine (FastAPI) | `apps/ai-engine`       | 8100          | `/healthz`, `/readyz` (mock model provider only)                                   |
-| Workflow worker     | `apps/workflow-worker` | 8091 (health) | Waits for shutdown; Temporal arrives later                                         |
-| Document worker     | `apps/document-worker` | 8092 (health) | Waits for shutdown; extraction arrives in Prompt 29                                |
-| Web (Next.js 16)    | `apps/web`             | 3000          | Shell page showing API reachability, `/healthz`                                    |
+| App                 | Path                   | Port          | What it does today                                                                                                   |
+| ------------------- | ---------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| API (FastAPI)       | `apps/api`             | 8000          | `/healthz`, `/readyz` (checks the database), OpenAPI at `/api/v1/docs`, correlation IDs, RFC 9457 errors, migrations |
+| AI engine (FastAPI) | `apps/ai-engine`       | 8100          | `/healthz`, `/readyz` (mock model provider only)                                                                     |
+| Workflow worker     | `apps/workflow-worker` | 8091 (health) | Waits for shutdown; Temporal arrives later                                                                           |
+| Document worker     | `apps/document-worker` | 8092 (health) | Waits for shutdown; extraction arrives in Prompt 29                                                                  |
+| Web (Next.js 16)    | `apps/web`             | 3000          | Shell page showing API reachability, `/healthz`                                                                      |
 
 ## Prerequisites
 
 - **Node.js 24** (see `.nvmrc`) with **corepack** (bundled with Node). pnpm is pinned in `package.json` and runs through corepack; you don't need a global pnpm. Optional: `corepack enable pnpm` to get a `pnpm` command.
 - **uv** ≥ 0.12 ([install guide](https://docs.astral.sh/uv/getting-started/installation/)). uv downloads Python 3.13 automatically if needed (`.python-version`).
 - **GNU Make** and **git**.
-- Docker is not needed yet; the local infrastructure (PostgreSQL, Redis, RabbitMQ, MinIO, Temporal, Keycloak) arrives in Prompt 7.
+- **Docker** with Compose v2 (Docker Desktop is fine). Give it at least 4 GB of memory and 2 CPUs.
 
 ## First-time setup
 
@@ -42,7 +42,20 @@ make install
 make .env
 ```
 
-`make install` installs Python and Node dependencies and the git pre-commit hooks. `make .env` copies `.env.example` to `.env`; it holds placeholders only. Never put real secrets or customer data in it.
+```bash
+make infra-up
+```
+
+```bash
+make db-migrate
+```
+
+- `make install` installs Python and Node dependencies and the git pre-commit hooks.
+- `make .env` creates `.env` with fresh random local passwords. Never put real secrets or customer data in it.
+- `make infra-up` starts PostgreSQL (pgvector), Redis, RabbitMQ, MinIO and Temporal in Docker and waits until they are healthy.
+- `make db-migrate` applies the database migrations.
+
+Details, ports, reset and production differences: [docs/engineering/local-environment.md](docs/engineering/local-environment.md).
 
 ## Run locally
 
@@ -68,18 +81,25 @@ curl -s localhost:8000/healthz
 curl -s localhost:3000/healthz
 ```
 
+```bash
+make infra-health
+```
+
+To run every app in containers instead: `make stack-up` (stop with `make stack-down`). `make infra-down` stops the infrastructure and keeps its data; `make infra-reset` deletes all local data and starts fresh.
+
 ## Quality checks
 
-| Command             | What it runs                                                                  |
-| ------------------- | ----------------------------------------------------------------------------- |
-| `make lint`         | ruff (lint + format check), import-linter module boundaries, ESLint, Prettier |
-| `make typecheck`    | mypy (strict) and TypeScript (`next typegen` + `tsc`)                         |
-| `make test`         | pytest (all Python apps) and vitest (TS packages)                             |
-| `make build`        | Next.js production build                                                      |
-| `make check`        | All of the above. Run it before opening a pull request                        |
-| `make format`       | Auto-fix formatting and safe lint issues                                      |
-| `make api-generate` | Export OpenAPI from the API and regenerate `@scai/api-client`                 |
-| `make api-check`    | Fail if the committed OpenAPI document or TS client is stale                  |
+| Command                 | What it runs                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| `make lint`             | ruff (lint + format check), import-linter module boundaries, ESLint, Prettier                |
+| `make typecheck`        | mypy (strict) and TypeScript (`next typegen` + `tsc`)                                        |
+| `make test`             | pytest (all Python apps) and vitest (TS packages)                                            |
+| `make test-integration` | Integration tests against the local Docker infrastructure (after `make infra-up db-migrate`) |
+| `make build`            | Next.js production build                                                                     |
+| `make check`            | All of the above. Run it before opening a pull request                                       |
+| `make format`           | Auto-fix formatting and safe lint issues                                                     |
+| `make api-generate`     | Export OpenAPI from the API and regenerate `@scai/api-client`                                |
+| `make api-check`        | Fail if the committed OpenAPI document or TS client is stale                                 |
 
 `make help` lists every target.
 

@@ -49,7 +49,10 @@ explicit_package_bases = true
 packages = ["scai", "scai_workflow_worker", "scai_document_worker", "scai_ai_engine"]
 
 [tool.pytest.ini_options]
-addopts = "-ra --strict-markers --import-mode=importlib"
+addopts = "-ra --strict-markers --import-mode=importlib -m 'not integration'"
+markers = [
+  "integration: needs the local Docker infrastructure (make infra-up); run with make test-integration",
+]
 testpaths = [
   "apps/api/tests",
   "apps/workflow-worker/tests",

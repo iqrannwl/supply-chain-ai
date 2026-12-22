@@ -1,5 +1,7 @@
 """Liveness and readiness endpoints (not versioned, not authenticated, no business data)."""
 
+import asyncio
+import logging
 from collections.abc import Awaitable, Callable
 
 from fastapi import APIRouter, Request
@@ -7,6 +9,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 ReadinessCheck = Callable[[], Awaitable[bool]]
+CHECK_TIMEOUT_SECONDS = 3.0
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["health"])
 
@@ -39,9 +44,11 @@ async def readiness(request: Request) -> JSONResponse:
     results: dict[str, str] = {}
     for name, check in checks.items():
         try:
-            results[name] = "ok" if await check() else "failing"
-        except Exception:  # a failing dependency must not crash the probe
-            results[name] = "failing"
+            ok = await asyncio.wait_for(check(), timeout=CHECK_TIMEOUT_SECONDS)
+        except Exception:  # a failing or slow dependency must not crash or hang the probe
+            logger.warning("readiness check failed: %s", name, exc_info=True)
+            ok = False
+        results[name] = "ok" if ok else "failing"
     ready = all(v == "ok" for v in results.values())
     body = Readiness(status="ready" if ready else "not_ready", checks=results)
     return JSONResponse(status_code=200 if ready else 503, content=body.model_dump())
