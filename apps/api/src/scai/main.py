@@ -7,12 +7,36 @@ from fastapi import FastAPI
 
 from scai import __version__
 from scai.config import ApiSettings
+from scai.identity.router import router as identity_router
 from scai.platform import database, health
 from scai.platform.http import CorrelationIdMiddleware, install_error_handlers
+from scai.platform.security.tokens import JwksKeySource, KeySource, TokenVerifier
 from scai.shared.logging import configure_logging
+from scai.tenancy.router import router as tenancy_router
 
 
-def create_app(settings: ApiSettings | None = None) -> FastAPI:
+def build_token_verifier(
+    settings: ApiSettings, keys: KeySource | None = None
+) -> TokenVerifier | None:
+    if settings.auth_issuer is None:
+        return None
+    if keys is None:
+        if settings.auth_jwks_url is None:
+            raise ValueError("SCAI_AUTH_JWKS_URL is required when SCAI_AUTH_ISSUER is set")
+        keys = JwksKeySource(settings.auth_jwks_url)
+    return TokenVerifier(
+        issuer=settings.auth_issuer,
+        audiences=(settings.auth_audience, settings.auth_portal_audience),
+        keys=keys,
+        org_claim=settings.auth_org_claim,
+        leeway_seconds=settings.auth_leeway_seconds,
+    )
+
+
+def create_app(
+    settings: ApiSettings | None = None, *, token_keys: KeySource | None = None
+) -> FastAPI:
+    """``token_keys`` replaces the JWKS download (tests use a local key pair)."""
     settings = settings or ApiSettings()
     configure_logging("api", settings.log_level, settings.log_format)
     readiness_checks: dict[str, health.ReadinessCheck] = {}
@@ -39,7 +63,10 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.db_engine = engine
     app.state.readiness_checks = readiness_checks
+    app.state.token_verifier = build_token_verifier(settings, token_keys)
     app.add_middleware(CorrelationIdMiddleware)
     install_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(identity_router)
+    app.include_router(tenancy_router)
     return app

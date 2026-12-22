@@ -35,7 +35,49 @@ def test_valid_production_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SCAI_RELEASE", "1.0.0")
     monkeypatch.setenv("SCAI_EXPOSE_API_DOCS", "false")
     monkeypatch.setenv("SCAI_DATABASE_URL", "postgresql+psycopg://scai_app:x@db:5432/scai")
+    _set_auth(monkeypatch)
     assert ApiSettings().is_deployed
+
+
+def _set_auth(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SCAI_AUTH_ISSUER", "https://id.example.com/realms/scai")
+    monkeypatch.setenv("SCAI_AUTH_JWKS_URL", "https://id.example.com/realms/scai/certs")
+    monkeypatch.setenv("SCAI_JOB_CONTEXT_KEY", "k" * 32)
+
+
+def _deployed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SCAI_ENVIRONMENT", "production")
+    monkeypatch.setenv("SCAI_RELEASE", "1.0.0")
+    monkeypatch.setenv("SCAI_EXPOSE_API_DOCS", "false")
+    monkeypatch.setenv("SCAI_DATABASE_URL", "postgresql+psycopg://scai_app:x@db:5432/scai")
+    _set_auth(monkeypatch)
+
+
+def test_deployed_requires_auth_issuer(monkeypatch: pytest.MonkeyPatch) -> None:
+    _deployed(monkeypatch)
+    monkeypatch.delenv("SCAI_AUTH_ISSUER")
+    with pytest.raises(ValueError, match="SCAI_AUTH_ISSUER and SCAI_AUTH_JWKS_URL"):
+        ApiSettings()
+
+
+def test_deployed_requires_https_issuer(monkeypatch: pytest.MonkeyPatch) -> None:
+    _deployed(monkeypatch)
+    monkeypatch.setenv("SCAI_AUTH_ISSUER", "http://id.example.com/realms/scai")
+    with pytest.raises(ValueError, match="must use https"):
+        ApiSettings()
+
+
+def test_deployed_requires_job_context_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    _deployed(monkeypatch)
+    monkeypatch.delenv("SCAI_JOB_CONTEXT_KEY")
+    with pytest.raises(ValueError, match="SCAI_JOB_CONTEXT_KEY"):
+        ApiSettings()
+
+
+def test_short_job_context_key_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SCAI_JOB_CONTEXT_KEY", "short")
+    with pytest.raises(ValueError, match="at least 32 bytes"):
+        ApiSettings()
 
 
 def test_deployed_requires_database_url(monkeypatch: pytest.MonkeyPatch) -> None:

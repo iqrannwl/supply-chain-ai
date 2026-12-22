@@ -75,13 +75,31 @@ services:
       - noeviction
       - --requirepass
       - ${SCAI_REDIS_PASSWORD:?run make .env first}
+      # Web BFF sessions: a separate ACL user limited to its own key prefix and plain commands.
+      - --user
+      - scai_web
+      - on
+      - ">${SCAI_REDIS_WEB_PASSWORD:?run make env-update}"
+      - "~web:*"
+      - resetchannels
+      - -@all
+      - +get
+      - +getdel
+      - +set
+      - +del
+      - +expire
+      - +ping
+      - +hello
+      - +client|setinfo
+      - +auth
     environment:
       REDISCLI_AUTH: ${SCAI_REDIS_PASSWORD}
     ports:
       - 127.0.0.1:${SCAI_REDIS_HOST_PORT:-56379}:6379
     volumes:
       - redis-data:/data
-    networks: [data]
+    # `sessions`: only the web BFF joins it, to reach its own Redis ACL user.
+    networks: [data, sessions]
     healthcheck:
       test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
       interval: 5s
@@ -216,6 +234,46 @@ services:
       resources:
         limits: { memory: 512m }
 
+  # Local identity provider (ADR-0009). Development mode, synthetic realm; never for production.
+  keycloak:
+    <<: [*restart, *logging]
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${SCAI_KEYCLOAK_ADMIN_PASSWORD:?run make env-update}
+      # Tokens always carry this issuer, whether Keycloak is reached from the browser (localhost)
+      # or from containers (keycloak:8080, back-channel only).
+      KC_HOSTNAME: http://localhost:${SCAI_KEYCLOAK_HOST_PORT:-58080}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      # Placeholders in realm-scai.json:
+      SCAI_OIDC_WEB_CLIENT_SECRET: ${SCAI_OIDC_WEB_CLIENT_SECRET:?run make env-update}
+      SCAI_OIDC_PORTAL_CLIENT_SECRET: ${SCAI_OIDC_PORTAL_CLIENT_SECRET:?run make env-update}
+      SCAI_KEYCLOAK_DEV_USER_PASSWORD: ${SCAI_KEYCLOAK_DEV_USER_PASSWORD:?run make env-update}
+      SCAI_WEB_BASE_URL: ${SCAI_WEB_BASE_URL:-http://localhost:3000}
+    ports:
+      - 127.0.0.1:${SCAI_KEYCLOAK_HOST_PORT:-58080}:8080
+    volumes:
+      - ./keycloak/realm-scai.json:/opt/keycloak/data/import/realm-scai.json:ro
+      - keycloak-data:/opt/keycloak/data
+    networks: [edge]
+    healthcheck:
+      # The image has no curl; ask the management port with bash's /dev/tcp.
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+    deploy:
+      resources:
+        limits: { memory: 1g }
+
   # ---------------------------------------------------------------- application (profile: apps)
   migrate:
     <<: *logging
@@ -247,6 +305,10 @@ services:
       <<: *app-env
       SCAI_EXPOSE_API_DOCS: "true"
       SCAI_DATABASE_URL: postgresql+psycopg://scai_app:${SCAI_DB_APP_PASSWORD}@postgres:5432/scai
+      SCAI_AUTH_ISSUER: ${SCAI_AUTH_ISSUER}
+      SCAI_AUTH_JWKS_URL: http://keycloak:8080/realms/scai/protocol/openid-connect/certs
+      SCAI_JOB_CONTEXT_KEY: ${SCAI_JOB_CONTEXT_KEY}
+      SCAI_AUDIT_IP_SALT: ${SCAI_AUDIT_IP_SALT}
     ports:
       - 127.0.0.1:${SCAI_API_HOST_PORT:-8000}:8000
     networks: [data, edge, ai]
@@ -377,12 +439,19 @@ services:
     image: scai/web:dev
     environment:
       SCAI_API_BASE_URL: http://api:8000
+      SCAI_WEB_BASE_URL: ${SCAI_WEB_BASE_URL:-http://localhost:3000}
+      SCAI_OIDC_ISSUER: ${SCAI_AUTH_ISSUER}
+      SCAI_OIDC_DISCOVERY_URL: http://keycloak:8080/realms/scai
+      SCAI_OIDC_CLIENT_ID: scai-web
+      SCAI_OIDC_CLIENT_SECRET: ${SCAI_OIDC_WEB_CLIENT_SECRET}
+      SCAI_SESSION_REDIS_URL: redis://scai_web:${SCAI_REDIS_WEB_PASSWORD}@redis:6379/0
     ports:
       - 127.0.0.1:${SCAI_WEB_HOST_PORT:-3000}:3000
-    # The web tier reaches only the API, never the databases or brokers.
-    networks: [edge]
+    # The web tier reaches the API, the identity provider and its own Redis ACL user only.
+    networks: [edge, sessions]
     depends_on:
       api: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
     healthcheck:
       test:
         [
@@ -402,6 +471,7 @@ networks:
   data: {}
   edge: {}
   ai: {}
+  sessions: {}
 
 volumes:
   postgres-data: {}
@@ -409,3 +479,4 @@ volumes:
   rabbitmq-data: {}
   minio-data: {}
   temporal-data: {}
+  keycloak-data: {}

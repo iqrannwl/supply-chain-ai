@@ -9,6 +9,8 @@ Status: **DRAFT — awaiting review**. Rules: [api-standards.md](api-standards.m
 - **Idem** — `req` Idempotency-Key required, `opt` optional, `—` not applicable. **IfM** — `If-Match` required (`✔`).
 - Prefix `/api/v1` unless stated.
 
+**Implemented so far (Prompt 9):** `/me`, `/me/permissions`, `/me:revoke-sessions`, `/tenant`, legal entities, sites, `/users` (list, deactivate, reactivate, revoke sessions), role assignments, `/roles`. Idempotency-Key enforcement arrives with the `idempotency_key` table (Prompt 10).
+
 No endpoint writes balances, ledger rows, approval outcomes or statuses directly; every write goes through a domain command.
 
 ---
@@ -19,6 +21,7 @@ No endpoint writes balances, ledger rows, approval outcomes or statuses directly
 |---|---|---|---|---|---|---|---|---|
 | GET | `/me` | R | (authenticated) | own | — | | MVP | User, tenant, roles + scopes, feature flags, AI enabled flag |
 | GET | `/me/permissions` | R | (authenticated) | own | — | | MVP | Effective permission × scope list for UI gating (UI gating is convenience; server still checks) |
+| POST | `/me:revoke-sessions` | W | (authenticated) | own | — | | MVP | "Sign out everywhere": tokens issued before now stop working (added in Prompt 9) |
 | GET | `/tenant` | R | `tenant:read` | T | — | | MVP | Tenant profile and non-secret settings |
 | PATCH | `/tenant/settings` | W | `tenant:configure` | T | opt | ✔ | MVP | FR-TEN-07 settings |
 | GET/POST | `/legal-entities` | R/W | `org:read` / `org:manage` | T | opt | | MVP | |
@@ -26,11 +29,13 @@ No endpoint writes balances, ledger rows, approval outcomes or statuses directly
 | POST | `/legal-entities/{id}:archive` | W | `org:manage` | LE | opt | ✔ | MVP | Blocked if active sites |
 | GET/POST | `/sites` | R/W | `org:read` / `org:manage` | S | opt | | MVP | |
 | GET/PATCH | `/sites/{id}` | R/W | `org:read` / `org:manage` | S | opt | ✔ | MVP | |
+| POST | `/sites/{id}:archive` | W | `org:manage` | S | opt | ✔ | MVP | Added in Prompt 9 |
 | GET | `/users` | R | `user:read` | T | — | | MVP | Memberships of tenant |
 | POST | `/invitations` | W | `user:invite` | T | opt | | MVP | Internal users with proposed role assignments |
 | POST | `/invitations/{id}:revoke` | W | `user:invite` | T | opt | | MVP | |
 | POST | `/users/{membership_id}:deactivate` | W | `user:manage` | T | req | ✔ | MVP | Revokes sessions (FR-TEN-04) |
 | POST | `/users/{membership_id}:reactivate` | W | `user:manage` | T | req | ✔ | MVP | |
+| POST | `/users/{membership_id}:revoke-sessions` | W | `user:manage` | T | opt | | MVP | Ends every session of a member (added in Prompt 9) |
 | GET | `/users/{membership_id}/role-assignments` | R | `user:read` | T | — | | MVP | |
 | POST | `/users/{membership_id}/role-assignments` | W | `role:assign` | T | req | | MVP | Cannot assign to self (`SELF_GRANT_FORBIDDEN`) |
 | DELETE | `/users/{membership_id}/role-assignments/{id}` | W | `role:assign` | T | req | | MVP | |

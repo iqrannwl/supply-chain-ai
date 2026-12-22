@@ -29,6 +29,7 @@ One row per tenant; operational switches. **Owner** tenancy · **Sens.** I · mu
 | Column | Type | Notes |
 |---|---|---|
 | allow_negative_available | boolean | default false (FR-TEN-07) |
+| require_mfa | boolean | default false; tokens without an MFA `amr` value are refused (Prompt 9) |
 | adjustment_approval_limit_amount | numeric(20,4) | **NULL** = always use qty limit |
 | adjustment_approval_limit_currency | char(3) | **NULL** |
 | adjustment_approval_limit_qty | numeric(20,6) | **NULL** |
@@ -80,6 +81,8 @@ A person identity from the IdP. **Owner** identity · **Sens.** P · mutable (no
 | display_name | text | |
 | status | text | `active` \| `disabled` |
 | last_login_at | timestamptz | **NULL** |
+
+Login is resolved by the SECURITY DEFINER function `app_resolve_login(issuer, subject, org_id)` (M03), the only path from a token to a tenant before tenant context exists. The runtime role may update only `email`, `display_name`, `last_login_at`, `updated_at`.
 
 ### membership
 User ↔ tenant. **Owner** identity · P · mutable · deactivate, never delete (audit references).
@@ -192,7 +195,7 @@ Consumer dedupe. PK (consumer, event_id); `tenant_id`, `processed_at`. Purge aft
 | outcome | text | `success` \| `denied` \| `failed` |
 | reason_code | text **NULL** | |
 | correlation_id | text | |
-| source | text | `web` \| `api` \| `portal` \| `worker` \| `integration` \| `ai` |
+| source | text | `web` \| `api` \| `portal` \| `worker` \| `integration` \| `ai` \| `cli` (operator commands) |
 | ip_hash | text **NULL** | salted hash |
 | change_summary | jsonb **NULL** | field names; old/new only for non-sensitive fields |
 IX (tenant_id, occurred_at DESC), (tenant_id, resource_type, resource_id), (tenant_id, actor_id, occurred_at). Partition by month later (M20).

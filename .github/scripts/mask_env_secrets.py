@@ -7,7 +7,7 @@ embed a password. Values are never printed in any other form.
 import sys
 from pathlib import Path
 
-SENSITIVE = ("PASSWORD", "SECRET", "_URL", "KEY")
+SENSITIVE = ("PASSWORD", "SECRET", "_URL", "KEY", "SALT")
 
 
 def main() -> None:

@@ -304,7 +304,8 @@ Each migration ships with its prompt, includes RLS policies and grants for new t
 | M01 | Extensions and roles | `vector`, `pg_trgm`; DB roles `scai_migrator`, `scai_app`, `scai_platform`; helper `app_current_tenant()`; append-only guard trigger function | 6/7 |
 | M02 | Tenancy core | `tenant`, `tenant_settings`, `organization`, `legal_entity`, `site` | 9 |
 | M03 | Identity & authz | `app_user`, `membership`, `invitation`, `role`, `permission`, `role_permission`, `role_assignment`, `team`, `team_member` | 9 |
-| M04 | Platform support | `number_sequence`, `idempotency_key`, `outbox_event`, `inbox_event`, `audit_event`, `platform_audit_event`, `fx_rate` | 10 |
+| M04a | Audit event (ahead of M04) | `audit_event` | 9 |
+| M04 | Platform support (rest) | `number_sequence`, `idempotency_key`, `outbox_event`, `inbox_event`, `audit_event`, `platform_audit_event`, `fx_rate` | 10 |
 | M05 | Approvals (tables only) | `approval_policy`, `approval_policy_version`, `approval_request`, `approval_step`, `approval_decision` | 10 (schema) → 12 uses simple supplier approval → 20 completes the engine without schema-breaking changes |
 | M06 | Workflow registry | `workflow_definition`, `workflow_run` | 10 |
 | M07 | Catalog | `uom`, `category`, `product`, `product_uom`, `product_barcode` | 11 |

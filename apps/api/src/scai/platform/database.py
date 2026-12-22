@@ -1,11 +1,17 @@
 """Database engine for the API process.
 
 The API connects as `scai_app` (no superuser, no BYPASSRLS, no DDL). Migrations run separately as
-`scai_migrator` via ``scai-migrate``. Sessions, tenant context and repositories arrive in Prompt 9.
+`scai_migrator` via ``scai-migrate``. Every query on tenant-owned tables runs inside
+``tenant_transaction`` so PostgreSQL row-level security applies (ADR-0010).
 """
 
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Any
+
+from sqlalchemy import MetaData, Row, text
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
 
 from scai.platform.health import ReadinessCheck
 
@@ -28,3 +34,27 @@ def readiness_check(engine: AsyncEngine) -> ReadinessCheck:
         return True
 
     return check
+
+
+metadata = MetaData()
+
+
+@asynccontextmanager
+async def tenant_transaction(
+    engine: AsyncEngine, tenant_id: uuid.UUID
+) -> AsyncIterator[AsyncConnection]:
+    """One transaction with the tenant set for row-level security (``SET LOCAL`` semantics: the
+    setting ends with the transaction, so a pooled connection never leaks it to the next user)."""
+    async with engine.begin() as connection:
+        await set_tenant(connection, tenant_id)
+        yield connection
+
+
+async def set_tenant(connection: AsyncConnection, tenant_id: uuid.UUID) -> None:
+    await connection.execute(
+        text("SELECT set_config('app.tenant_id', :tenant, true)"), {"tenant": str(tenant_id)}
+    )
+
+
+# A result row of any shape (SQLAlchemy 2.1 types rows with a variadic tuple of column types).
+type DbRow = Row[*tuple[Any, ...]]

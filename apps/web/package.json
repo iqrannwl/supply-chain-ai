@@ -7,15 +7,18 @@
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "eslint --max-warnings=0",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@scai/api-client": "workspace:*",
     "@scai/shared-types": "workspace:*",
     "@scai/ui": "workspace:*",
     "next": "16.5.3",
+    "openid-client": "^6.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "redis": "^6.4.0",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
@@ -27,6 +30,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   }
 }

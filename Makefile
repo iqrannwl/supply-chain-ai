@@ -45,9 +45,12 @@ dev-document-worker: ## Run the document worker (health on :8092)
 COMPOSE := docker compose -f infrastructure/docker/compose.yaml --env-file .env
 
 .PHONY: infra-up infra-down infra-ps infra-logs infra-health infra-reset db-migrate db-psql \
-	stack-up stack-down test-integration
-infra-up: .env ## Start Postgres, Redis, RabbitMQ, MinIO and Temporal, then wait until healthy
-	$(COMPOSE) up -d --build --wait postgres redis rabbitmq minio temporal
+	db-seed env-update keycloak-reset stack-up stack-down test-integration
+env-update: .env ## Append settings added to .env.example since your .env was created
+	python3 infrastructure/docker/scripts/make_env.py --add-missing
+
+infra-up: .env ## Start Postgres, Redis, RabbitMQ, MinIO, Temporal and Keycloak, then wait until healthy
+	$(COMPOSE) up -d --build --wait postgres redis rabbitmq minio temporal keycloak
 	$(COMPOSE) up --no-log-prefix rabbitmq-setup minio-setup
 
 infra-down: ## Stop containers (data volumes are kept)
@@ -65,14 +68,23 @@ infra-health: ## Check every local dependency and print one line each
 	@$(COMPOSE) exec -T rabbitmq rabbitmq-diagnostics -q check_port_connectivity >/dev/null && echo "rabbitmq  ok" || echo "rabbitmq  FAILING"
 	@$(COMPOSE) exec -T minio mc ready local >/dev/null && echo "minio     ok" || echo "minio     FAILING"
 	@$(COMPOSE) exec -T temporal temporal operator namespace describe --namespace scai --address 127.0.0.1:7233 >/dev/null && echo "temporal  ok" || echo "temporal  FAILING"
+	@$(COMPOSE) ps --format '{{.Health}}' keycloak | grep -q '^healthy$$' && echo "keycloak  ok" || echo "keycloak  FAILING"
 
 infra-reset: ## DELETE all local data (volumes) and start again from scratch; asks first
-	@read -p "Delete ALL local SupplyChain AI data (Postgres, Redis, RabbitMQ, MinIO, Temporal)? [y/N] " ans && [ "$$ans" = y ]
+	@read -p "Delete ALL local SupplyChain AI data (Postgres, Redis, RabbitMQ, MinIO, Temporal, Keycloak)? [y/N] " ans && [ "$$ans" = y ]
 	$(COMPOSE) --profile apps down --volumes --remove-orphans
 	$(MAKE) infra-up db-migrate
 
 db-migrate: .env ## Apply database migrations (as scai_migrator)
 	$(UV) run --env-file .env scai-migrate upgrade head
+
+db-seed: .env ## Create the synthetic demo tenants and members that match the local Keycloak users
+	$(UV) run --env-file .env scai-admin seed-dev
+
+keycloak-reset: ## Re-import the local Keycloak realm (deletes Keycloak's local data only)
+	$(COMPOSE) rm -sf keycloak
+	docker volume rm -f scai_keycloak-data
+	$(COMPOSE) up -d --wait keycloak
 
 db-psql: ## Open psql in the local database as the runtime role (scai_app)
 	$(COMPOSE) exec postgres sh -c 'psql "postgresql://scai_app:$$SCAI_DB_APP_PASSWORD@127.0.0.1/scai"'

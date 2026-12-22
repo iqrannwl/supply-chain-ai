@@ -13,6 +13,7 @@ Docker Compose runs the shared infrastructure locally. Files: [infrastructure/do
 | `rabbitmq` | `rabbitmq:4.4-management-alpine` | AMQP `:55672`, UI http://127.0.0.1:15672 | Domain events (ADR-0003) |
 | `minio` | Chainguard MinIO (digest-pinned) | S3 `:59000`, console http://127.0.0.1:59001 | Document and export storage (ADR-0007) |
 | `temporal` | `temporalio/temporal` 1.11.0 CLI dev server (digest-pinned) | gRPC `:7233`, UI http://127.0.0.1:8233 | Durable workflows (ADR-0004) |
+| `keycloak` | Keycloak 26.8 dev mode, synthetic realm | http://localhost:58080 (admin console: user `admin`, `SCAI_KEYCLOAK_ADMIN_PASSWORD`) | Local identity provider for sign-in (ADR-0009, [identity-and-access.md](identity-and-access.md)) |
 | `rabbitmq-setup`, `minio-setup` | one-shot jobs | — | Create vhost, buckets and least-privilege app users |
 
 Profile `apps` (`make stack-up`) adds the application containers: `migrate` (one-shot), `api` (:8000), `ai-engine` (:8100), `workflow-worker`, `document-worker` and `web` (:3000). Day to day, run the apps on the host with reload (`make dev-api`, `make dev-web`, …) against the containerised infrastructure, and use `stack-up` to check the images.
@@ -62,6 +63,9 @@ Then run the apps on the host as usual (`make dev-api`, `make dev-web`). `.env` 
 | `make infra-logs` / `make infra-logs s=postgres` | Follow logs for all services or one |
 | `make infra-health` | One-line health check per service |
 | `make db-migrate` | Apply migrations |
+| `make db-seed` | Create the synthetic demo tenants and members matching the Keycloak users (idempotent) |
+| `make env-update` | Add settings introduced since your `.env` was created (new random secrets; existing values untouched) |
+| `make keycloak-reset` | Re-import the Keycloak realm (deletes Keycloak's local data only) |
 | `make db-psql` | psql in the local database as the runtime role `scai_app` |
 | `make test-integration` | Integration tests against this environment (after `db-migrate`) |
 | `make stack-up` / `make stack-down` | Infrastructure plus all apps in containers |
@@ -75,7 +79,7 @@ The init script [postgres/10-roles-and-database.sh](../../infrastructure/docker/
 |---|---|---|---|
 | `scai_migrator` | yes | Migrations only (`SCAI_MIGRATION_DATABASE_URL`) | Owns the `scai` database and schema; no superuser |
 | `scai_app` | yes | Every running service (`SCAI_DATABASE_URL`) | No superuser, no `BYPASSRLS`, no CREATE on the schema; 30 s statement timeout |
-| `scai_platform` | no (until Prompt 9) | Future cross-tenant maintenance jobs | — |
+| `scai_platform` | no | Reserved for audited cross-tenant operator jobs; the `scai-admin` CLI uses `scai_migrator` until it exists | — |
 
 It also creates the `vector` and `pg_trgm` extensions, which need superuser.
 
@@ -116,7 +120,8 @@ If the database was created by an older version of the init script, run `make in
 | Network | Members | Why |
 |---|---|---|
 | `data` | infrastructure, `api`, `migrate`, workers | Everything that needs databases or brokers |
-| `edge` | `web`, `api` | The web tier reaches only the API; it can't resolve `postgres` |
+| `edge` | `web`, `api`, `keycloak` | The web tier reaches the API and the identity provider; it can't resolve `postgres` |
+| `sessions` | `web`, `redis` | Web sessions only, through the `scai_web` Redis ACL user limited to `web:*` keys |
 | `ai` | `ai-engine`, `api` | The AI engine has no route to any data store (ADR-0005). It reaches business data only through the API |
 
 Every published port is bound to `127.0.0.1`, so nothing is reachable from your network.
@@ -143,6 +148,7 @@ Every container has a memory limit; the limits add up to about 5 GB. Give Docker
 | Redis | `--requirepass` on the command line (visible in `docker inspect`) | Managed Redis with TLS and AUTH/ACL users |
 | RabbitMQ | Single node, admin UI on localhost | Managed broker (Amazon MQ) with TLS. Permission patterns narrowed to the `scai.*` exchanges and queues. No default admin in apps |
 | Object storage | MinIO, no TLS, root user exists | S3 with KMS encryption, Block Public Access, bucket policies, versioning and lifecycle rules. Access via IAM roles, not static keys |
+| Identity | Keycloak dev mode, H2, http, synthetic users | Managed OIDC provider (AA-02) over https; MFA/SSO per tenant; `SCAI_AUTH_ISSUER` must be https (enforced) |
 | Temporal | Dev server, SQLite, no auth | Temporal Cloud with mTLS and a namespace per environment |
 | Network | Ports on 127.0.0.1, plain HTTP | Private subnets, TLS everywhere, load balancer + WAF in front of `web`/`api` only |
 | App settings | `SCAI_ENVIRONMENT=local`, docs on, text logs | `staging`/`production`: JSON logs, a real `SCAI_RELEASE`, `SCAI_EXPOSE_API_DOCS=false` in production (enforced at startup), `SCAI_DATABASE_URL` required |
