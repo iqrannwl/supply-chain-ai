@@ -1,0 +1,22 @@
+{
+  "name": "@scai/shared-types",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hand-written shared TS types and helpers (decimals, problems). Generated API types live in @scai/api-client.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "decimal.js": "^10"
+  },
+  "devDependencies": {
+    "@scai/config": "workspace:*",
+    "typescript": "^5",
+    "vitest": "^4"
+  }
+}

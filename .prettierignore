@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+uv.lock
+**/.next/**
+**/node_modules/**
+**/.venv/**
+**/dist/**
+docs/playbook/**
+apps/api/openapi.json
+packages/api-client/src/schema.d.ts
+*.py
+docs/**
+CLAUDE.md

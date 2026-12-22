@@ -1,0 +1,85 @@
+# Root of the Python uv workspace (ADR-0011). Shared dev tooling lives here;
+# each app under apps/ is a workspace member with its own runtime dependencies.
+[project]
+name = "supplychain-ai-workspace"
+version = "0.0.0"
+requires-python = ">=3.13,<3.15"
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+  "apps/api",
+  "apps/workflow-worker",
+  "apps/document-worker",
+  "apps/ai-engine",
+]
+
+[dependency-groups]
+dev = [
+  "ruff",
+  "mypy",
+  "pytest",
+  "pytest-cov",
+  "import-linter",
+  "pre-commit",
+  "httpx2>=2.18.1",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["docs/playbook"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "S", "N", "C4", "SIM", "RUF", "PT", "T20", "DTZ", "ASYNC"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+mypy_path = "apps/api/src:apps/workflow-worker/src:apps/document-worker/src:apps/ai-engine/src"
+explicit_package_bases = true
+packages = ["scai", "scai_workflow_worker", "scai_document_worker", "scai_ai_engine"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers --import-mode=importlib"
+testpaths = [
+  "apps/api/tests",
+  "apps/workflow-worker/tests",
+  "apps/document-worker/tests",
+  "apps/ai-engine/tests",
+]
+
+# Module boundary rules (ADR-0005, ADR-0011). Run with `uv run lint-imports`.
+[tool.importlinter]
+root_packages = ["scai", "scai_workflow_worker", "scai_document_worker", "scai_ai_engine"]
+
+[[tool.importlinter.contracts]]
+name = "ai-engine must not import domain code (talks to the API over HTTP only)"
+type = "forbidden"
+source_modules = ["scai_ai_engine"]
+forbidden_modules = ["scai", "scai_workflow_worker", "scai_document_worker"]
+
+[[tool.importlinter.contracts]]
+name = "domain package must not depend on worker or ai-engine packages"
+type = "forbidden"
+source_modules = ["scai"]
+forbidden_modules = ["scai_workflow_worker", "scai_document_worker", "scai_ai_engine"]
+
+[[tool.importlinter.contracts]]
+name = "workers are independent of each other"
+type = "independence"
+modules = ["scai_workflow_worker", "scai_document_worker"]
+
+[[tool.importlinter.contracts]]
+name = "shared kernel does not depend on platform or business modules"
+type = "forbidden"
+source_modules = ["scai.shared"]
+forbidden_modules = ["scai.platform", "scai.main"]

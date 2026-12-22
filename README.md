@@ -1,1 +1,94 @@
 # supply-chain-ai
+
+SupplyChain AI is a multi-tenant SaaS platform for wholesale and distribution companies: procurement, inventory, suppliers, warehouse operations, documents, workflows and controlled AI assistance, integrated with the customer's existing ERP.
+
+The repository is built stage by stage from the [build playbook](docs/playbook/playbook-v1.0.txt). Progress and engineering rules are in [CLAUDE.md](CLAUDE.md). Planning documents:
+
+| Stage                                         | Document                                                         |
+| --------------------------------------------- | ---------------------------------------------------------------- |
+| Discovery                                     | [docs/01-discovery](docs/01-discovery/discovery-package.md)      |
+| Requirements (PRD/SRS)                        | [docs/02-prd-srs](docs/02-prd-srs/prd-srs.md)                    |
+| Architecture and ADRs                         | [docs/03-architecture](docs/03-architecture/architecture.md)     |
+| Data model                                    | [docs/04-data-model](docs/04-data-model/erd.md)                  |
+| API and event standards                       | [docs/05-api](docs/05-api/api-standards.md)                      |
+| Repository layout, ownership and import rules | [docs/engineering/repository.md](docs/engineering/repository.md) |
+
+## Current state
+
+Stage 2 has started: the monorepo, its tooling and minimal app shells exist. **No business modules are implemented yet.** Each app only validates its settings and serves health endpoints.
+
+| App                 | Path                   | Port          | What it does today                                                                 |
+| ------------------- | ---------------------- | ------------- | ---------------------------------------------------------------------------------- |
+| API (FastAPI)       | `apps/api`             | 8000          | `/healthz`, `/readyz`, OpenAPI at `/api/v1/docs`, correlation IDs, RFC 9457 errors |
+| AI engine (FastAPI) | `apps/ai-engine`       | 8100          | `/healthz`, `/readyz` (mock model provider only)                                   |
+| Workflow worker     | `apps/workflow-worker` | 8091 (health) | Waits for shutdown; Temporal arrives later                                         |
+| Document worker     | `apps/document-worker` | 8092 (health) | Waits for shutdown; extraction arrives in Prompt 29                                |
+| Web (Next.js 16)    | `apps/web`             | 3000          | Shell page showing API reachability, `/healthz`                                    |
+
+## Prerequisites
+
+- **Node.js 24** (see `.nvmrc`) with **corepack** (bundled with Node). pnpm is pinned in `package.json` and runs through corepack; you don't need a global pnpm. Optional: `corepack enable pnpm` to get a `pnpm` command.
+- **uv** ≥ 0.12 ([install guide](https://docs.astral.sh/uv/getting-started/installation/)). uv downloads Python 3.13 automatically if needed (`.python-version`).
+- **GNU Make** and **git**.
+- Docker is not needed yet; the local infrastructure (PostgreSQL, Redis, RabbitMQ, MinIO, Temporal, Keycloak) arrives in Prompt 7.
+
+## First-time setup
+
+```bash
+make install
+```
+
+```bash
+make .env
+```
+
+`make install` installs Python and Node dependencies and the git pre-commit hooks. `make .env` copies `.env.example` to `.env`; it holds placeholders only. Never put real secrets or customer data in it.
+
+## Run locally
+
+Use one terminal per process:
+
+```bash
+make dev-api
+```
+
+```bash
+make dev-web
+```
+
+Then open http://localhost:3000. The page should say "API reachable (dev)". Optional processes: `make dev-ai`, `make dev-workflow-worker`, `make dev-document-worker`.
+
+Health checks:
+
+```bash
+curl -s localhost:8000/healthz
+```
+
+```bash
+curl -s localhost:3000/healthz
+```
+
+## Quality checks
+
+| Command             | What it runs                                                                  |
+| ------------------- | ----------------------------------------------------------------------------- |
+| `make lint`         | ruff (lint + format check), import-linter module boundaries, ESLint, Prettier |
+| `make typecheck`    | mypy (strict) and TypeScript (`next typegen` + `tsc`)                         |
+| `make test`         | pytest (all Python apps) and vitest (TS packages)                             |
+| `make build`        | Next.js production build                                                      |
+| `make check`        | All of the above. Run it before opening a pull request                        |
+| `make format`       | Auto-fix formatting and safe lint issues                                      |
+| `make api-generate` | Export OpenAPI from the API and regenerate `@scai/api-client`                 |
+| `make api-check`    | Fail if the committed OpenAPI document or TS client is stale                  |
+
+`make help` lists every target.
+
+## Rules that apply to every change
+
+See [CLAUDE.md](CLAUDE.md) and [docs/engineering/repository.md](docs/engineering/repository.md). The short version:
+
+- tenant context comes from the server, never from the request
+- money and quantities are exact decimals, never floats
+- AI never writes business data directly
+- every change ships with tests
+- nothing merges or deploys without human review

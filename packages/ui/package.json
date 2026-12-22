@@ -1,0 +1,21 @@
+{
+  "name": "@scai/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared UI components (shadcn/ui-based design system is added in Prompt 15).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "clsx": "^2",
+    "tailwind-merge": "^3"
+  },
+  "devDependencies": {
+    "@scai/config": "workspace:*",
+    "typescript": "^5"
+  }
+}

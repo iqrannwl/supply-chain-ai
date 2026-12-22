@@ -1,0 +1,4 @@
+{
+  "extends": "@scai/config/tsconfig.base.json",
+  "include": ["src"]
+}

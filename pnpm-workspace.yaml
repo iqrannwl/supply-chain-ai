@@ -1,0 +1,9 @@
+packages:
+  - "apps/web"
+  - "packages/*"
+
+# Native build scripts are opt-in (supply-chain hygiene). sharp is not needed: images are
+# served unoptimized until a reviewed decision says otherwise.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false

@@ -1,0 +1,41 @@
+# Fast checks on staged files. Full checks: `make check` (and CI from Prompt 8).
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: detect-private-key
+      - id: check-yaml
+        args: ["--allow-multiple-documents"] # pnpm 12 lockfile is multi-document
+      - id: check-toml
+      - id: end-of-file-fixer
+        exclude: ^docs/playbook/
+      - id: trailing-whitespace
+        exclude: ^docs/playbook/
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]
+      - id: ruff-format
+  - repo: local
+    hooks:
+      - id: no-env-files
+        name: block committing .env files
+        entry: .env files must not be committed (use .env.example)
+        language: fail
+        files: (^|/)\.env($|\.)
+        exclude: \.env\.example$
+      - id: import-linter
+        name: module boundaries (import-linter)
+        entry: uv run lint-imports
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: prettier
+        name: prettier
+        entry: env COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm exec prettier --check --ignore-unknown
+        language: system
+        types_or: [ts, tsx, javascript, json, css, yaml]

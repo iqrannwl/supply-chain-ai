@@ -25,7 +25,7 @@ SupplyChain AI is a multi-tenant SaaS platform for wholesale and distribution co
 | Observability | OpenTelemetry, Prometheus/Grafana, structured logs |
 | Deployment | Docker; managed container services initially |
 
-Planned monorepo layout (Prompt 6 — not created yet): `apps/web`, `apps/api`, `apps/ai-engine`, `apps/workflow-worker`, `apps/document-worker`, `packages/ui`, `packages/api-client`, `packages/shared-types`, `packages/config`, `infrastructure/docker`, `monitoring`, `deployment`, `docs`, `tests`.
+Monorepo layout, ownership and import rules: [docs/engineering/repository.md](docs/engineering/repository.md). Commands: `make help` (pnpm runs via corepack; Python via `uv run`). Before finishing any task run `make check`; after API changes run `make api-generate`.
 
 ## Engineering rules
 
@@ -70,7 +70,8 @@ Requirements linked · follows architecture/module ownership · input validation
 | 1 | 2 PRD/SRS | Accepted to proceed (open questions remain) | [docs/02-prd-srs/prd-srs.md](docs/02-prd-srs/prd-srs.md) |
 | 1 | 3 Architecture/ADRs | Accepted to proceed (assumptions AA-01..11 open) | [docs/03-architecture/architecture.md](docs/03-architecture/architecture.md), [ADRs](docs/03-architecture/adr/README.md) |
 | 1 | 4 ERD/data dictionary | Accepted to proceed (choices C-01..14 open) | [docs/04-data-model/erd.md](docs/04-data-model/erd.md), [data dictionary](docs/04-data-model/data-dictionary.md) |
-| 1 | 5 API/event standards | Draft (awaiting review) | [docs/05-api/api-standards.md](docs/05-api/api-standards.md), [endpoints](docs/05-api/endpoint-catalog.md), [events](docs/05-api/events.md), [OpenAPI common](docs/05-api/openapi/common.yaml) |
-| 2+ | 6–54 | Not started | — |
+| 1 | 5 API/event standards | Accepted to proceed | [docs/05-api/api-standards.md](docs/05-api/api-standards.md), [endpoints](docs/05-api/endpoint-catalog.md), [events](docs/05-api/events.md), [OpenAPI common](docs/05-api/openapi/common.yaml) |
+| 2 | 6 Monorepo bootstrap | Done (awaiting review) | [README](README.md), [repository.md](docs/engineering/repository.md) |
+| 2+ | 7–54 | Not started | — |
 
 Update this table as stages pass their review gate.
