@@ -1,0 +1,260 @@
+# Continuous integration (Prompt 8). Guide: docs/engineering/ci-cd.md
+# Runs the same Makefile targets developers run locally. Third-party actions are pinned to full
+# commit SHAs (comment = release); Dependabot keeps them current.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_FROZEN: "1" # never update uv.lock in CI
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  FORCE_COLOR: "1"
+
+jobs:
+  python:
+    name: Python — lint, types, unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: pyproject.toml
+          enable-cache: true
+      - run: uv sync --all-packages
+      - run: make lint-py
+      - run: make typecheck-py
+      - name: Unit tests with coverage
+        run: make test-py
+        env:
+          PYTEST_ADDOPTS: >-
+            --junitxml=reports/pytest-unit.xml
+            --cov=scai --cov=scai_ai_engine --cov=scai_workflow_worker --cov=scai_document_worker
+            --cov-report=xml:reports/coverage.xml --cov-report=term
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: python-reports
+          path: reports/
+          retention-days: 14
+
+  typescript:
+    name: TypeScript — lint, types, tests, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: corepack pnpm install --frozen-lockfile
+      - run: make lint-ts
+      - run: make typecheck-ts
+      - run: make test-ts
+      - run: make build
+
+  contract:
+    name: API contract up to date
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version-file: pyproject.toml, enable-cache: true }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, package-manager-cache: false }
+      - run: uv sync --all-packages
+      - run: corepack pnpm install --frozen-lockfile
+      - run: make api-check
+
+  integration:
+    name: Integration tests and migration checks (Docker services)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version-file: pyproject.toml, enable-cache: true }
+      - run: uv sync --all-packages
+      - name: Generate throwaway credentials and mask them in logs
+        run: |
+          make .env
+          python3 .github/scripts/mask_env_secrets.py .env
+      - name: Start PostgreSQL, Redis, RabbitMQ, MinIO and Temporal
+        run: make infra-up
+      - run: make infra-health
+      - name: "Migrations: exactly one head"
+        run: |
+          heads=$(uv run --env-file .env scai-migrate heads | grep -c '(head)')
+          echo "heads=$heads"
+          test "$heads" -eq 1
+      - name: "Migrations: upgrade, full downgrade, upgrade again"
+        run: |
+          uv run --env-file .env scai-migrate upgrade head
+          uv run --env-file .env scai-migrate downgrade base
+          uv run --env-file .env scai-migrate upgrade head
+      - name: "Migrations: render SQL for review"
+        run: |
+          mkdir -p reports
+          uv run --env-file .env scai-migrate upgrade head --sql > reports/migrations.sql
+      - name: Integration tests
+        run: make test-integration
+        env:
+          PYTEST_ADDOPTS: --junitxml=reports/pytest-integration.xml
+      - name: Service logs on failure
+        if: ${{ failure() }}
+        run: docker compose -f infrastructure/docker/compose.yaml --env-file .env logs --tail=200
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: integration-reports
+          path: reports/
+          retention-days: 14
+      - if: ${{ always() }}
+        run: docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile apps down --volumes
+
+  security:
+    name: Secret and dependency scanning
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scan the whole history for secrets
+          persist-credentials: false
+      - name: Secrets (Gitleaks, full history)
+        run: make scan-secrets
+      - name: Vulnerable dependencies and insecure config (Trivy)
+        run: make scan-deps
+      - name: Dependency review (pull requests; needs a public repo or GitHub Advanced Security)
+        if: ${{ github.event_name == 'pull_request' && vars.ENABLE_DEPENDENCY_REVIEW == 'true' }}
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  images:
+    name: Image ${{ matrix.image }}
+    needs: [python, typescript]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # push to GHCR (only on approved refs, see `publish`)
+      id-token: write # keyless signing of the provenance attestation
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: api, dockerfile: infrastructure/docker/python.Dockerfile, package: scai }
+          - {
+              image: ai-engine,
+              dockerfile: infrastructure/docker/python.Dockerfile,
+              package: scai_ai_engine,
+            }
+          - {
+              image: workflow-worker,
+              dockerfile: infrastructure/docker/python.Dockerfile,
+              package: scai_workflow_worker,
+            }
+          - {
+              image: document-worker,
+              dockerfile: infrastructure/docker/python.Dockerfile,
+              package: scai_document_worker,
+            }
+          - { image: web, dockerfile: infrastructure/docker/web.Dockerfile, package: "" }
+    env:
+      # Publish only from main and from release tags; pull requests build and scan only.
+      PUBLISH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/scai-${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha,format=long
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+      - name: Build for scanning
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: ${{ matrix.package && format('APP_PACKAGE={0}', matrix.package) || '' }}
+          load: true
+          tags: scan/scai-${{ matrix.image }}:ci
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      - name: Scan image (Trivy)
+        run: make scan-image IMAGE_REF=scan/scai-${{ matrix.image }}:ci
+      - if: ${{ env.PUBLISH == 'true' }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push with SBOM and provenance
+        id: push
+        if: ${{ env.PUBLISH == 'true' }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: ${{ matrix.package && format('APP_PACKAGE={0}', matrix.package) || '' }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha,scope=${{ matrix.image }}
+      - name: Signed build provenance attestation
+        if: ${{ env.PUBLISH == 'true' }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: Summary
+        if: ${{ env.PUBLISH == 'true' }}
+        run: echo "- \`${IMAGE}@${{ steps.push.outputs.digest }}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  ci-ok:
+    # The single required status check for branch protection.
+    name: ci-ok
+    if: ${{ always() }}
+    needs: [python, typescript, contract, integration, security, images]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: All required jobs passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 -c '
+          import json, sys
+          import os
+          needs = json.loads(os.environ["NEEDS"])
+          failed = {k: v["result"] for k, v in needs.items() if v["result"] != "success"}
+          print("failed:", failed) if failed else print("all jobs passed")
+          sys.exit(1 if failed else 0)'

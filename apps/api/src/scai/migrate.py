@@ -6,6 +6,8 @@ Examples::
     scai-migrate                       # upgrade to head
     scai-migrate downgrade -1
     scai-migrate current
+    scai-migrate heads                 # CI requires exactly one head
+    scai-migrate upgrade head --sql    # print SQL without connecting (for review)
     scai-migrate revision -m "add supplier table"
 """
 
@@ -40,10 +42,12 @@ def main(argv: list[str] | None = None) -> None:
     sub = parser.add_subparsers(dest="action")
     up = sub.add_parser("upgrade")
     up.add_argument("revision", nargs="?", default="head")
+    up.add_argument("--sql", action="store_true", help="print SQL instead of executing it")
     down = sub.add_parser("downgrade")
     down.add_argument("revision")
     sub.add_parser("current")
     sub.add_parser("history")
+    sub.add_parser("heads")
     rev = sub.add_parser("revision")
     rev.add_argument("-m", "--message", required=True)
     rev.add_argument("--rev-id", required=True, help="zero-padded sequence, e.g. 0002")
@@ -57,13 +61,17 @@ def main(argv: list[str] | None = None) -> None:
     config = alembic_config(url)
     match args.action:
         case None | "upgrade":
-            command.upgrade(config, getattr(args, "revision", "head"))
+            command.upgrade(
+                config, getattr(args, "revision", "head"), sql=getattr(args, "sql", False)
+            )
         case "downgrade":
             command.downgrade(config, args.revision)
         case "current":
             command.current(config, verbose=True)
         case "history":
             command.history(config, verbose=True)
+        case "heads":
+            command.heads(config)
         case "revision":
             command.revision(config, message=args.message, rev_id=args.rev_id)
 

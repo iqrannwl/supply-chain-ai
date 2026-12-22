@@ -1,0 +1,3 @@
+# Reviewed Gitleaks false positives (fingerprint = commit:file:rule:line). Add only with a reason.
+# Example Idempotency-Key UUID in the API standards doc, not a credential.
+911c341d4a15ece3ab333ff6612b879b989e163d:docs/05-api/api-standards.md:generic-api-key:215

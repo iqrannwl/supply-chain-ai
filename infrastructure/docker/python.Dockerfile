@@ -27,7 +27,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-editable --package "${APP_PACKAGE}"
 
 FROM ${PYTHON_IMAGE} AS runtime
-RUN groupadd --system --gid 10001 scai && useradd --system --uid 10001 --gid scai --no-create-home scai
+# The app runs from the prebuilt virtualenv; installers in the base image are unused attack surface
+# (and carry their own vendored dependencies that scanners flag).
+RUN rm -rf /usr/local/lib/python3.*/site-packages/pip /usr/local/lib/python3.*/site-packages/pip-*.dist-info \
+      /usr/local/lib/python3.*/ensurepip /usr/local/bin/pip /usr/local/bin/pip3* \
+ && groupadd --system --gid 10001 scai && useradd --system --uid 10001 --gid scai --no-create-home scai
 COPY --from=build --chown=scai:scai /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:${PATH}" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app

@@ -89,6 +89,27 @@ stack-down: ## Stop the containerised apps and infrastructure (data kept)
 test-integration: .env ## Integration tests against the local infrastructure (needs make infra-up db-migrate)
 	$(UV) run --env-file .env pytest -m integration
 
+## ---------- security scans (same commands as CI; scanners run as pinned containers) ----------
+TRIVY_IMAGE := ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+TRIVY_FLAGS := --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress
+
+.PHONY: scan scan-secrets scan-deps scan-image
+scan: scan-secrets scan-deps ## Secret scan (git history) + dependency/config vulnerability scan
+
+scan-secrets: ## Scan the whole git history for committed secrets (Gitleaks)
+	docker run --rm -v "$(CURDIR):/repo:ro" $(GITLEAKS_IMAGE) git /repo --redact --no-banner --exit-code 1
+
+scan-deps: ## Scan lockfiles and Dockerfiles for HIGH/CRITICAL issues (Trivy)
+	docker run --rm -v "$(CURDIR):/src:ro" -v scai-trivy-cache:/root/.cache/trivy $(TRIVY_IMAGE) fs \
+		--scanners vuln,misconfig $(TRIVY_FLAGS) --ignorefile /src/.trivyignore.yaml \
+		--skip-dirs node_modules --skip-dirs .venv --skip-dirs apps/web/.next /src
+
+scan-image: ## Scan a built image: make scan-image IMAGE_REF=scai/api:dev
+	@test -n "$(IMAGE_REF)" || { echo "set IMAGE_REF"; exit 2; }
+	docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v scai-trivy-cache:/root/.cache/trivy \
+		$(TRIVY_IMAGE) image --scanners vuln $(TRIVY_FLAGS) $(IMAGE_REF)
+
 ## ---------- API contract ----------
 .PHONY: api-generate api-check
 api-generate: ## Export OpenAPI from the API and regenerate the TypeScript client

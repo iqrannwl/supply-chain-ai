@@ -1,0 +1,104 @@
+# Deployment (Prompt 8). Guide: docs/engineering/ci-cd.md
+#
+# staging    — automatically after CI passes on main.
+# production — after CI passes on a release tag vX.Y.Z, and only once a reviewer approves the
+#              `production` environment (GitHub environment protection rules).
+# rollback   — run this workflow manually with an earlier version; the images already exist.
+#
+# Disabled until a deploy target exists: set the repository variable DEPLOY_ENABLED=true once
+# deployment/scripts/deploy.sh is implemented for the chosen cloud (Q-05 / ADR-0008).
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [staging, production]
+        required: true
+      version:
+        description: Image tag to deploy — a release (1.4.2) or sha-<40-char commit> — e.g. to roll back
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.event.inputs.environment || 'auto' }}-${{ github.event.workflow_run.head_branch || github.ref }}
+  cancel-in-progress: false # never interrupt a running deployment
+
+jobs:
+  plan:
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' && (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      )
+    runs-on: ubuntu-24.04
+    outputs:
+      environment: ${{ steps.plan.outputs.environment }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_ENV: ${{ github.event.inputs.environment }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = workflow_dispatch ]; then
+            env_name="$INPUT_ENV"; version="$INPUT_VERSION"
+          elif [ "$HEAD_BRANCH" = main ]; then
+            env_name=staging; version="sha-$HEAD_SHA"
+          elif [[ "$HEAD_BRANCH" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            env_name=production; version="${BASH_REMATCH[1]}"
+          else
+            echo "nothing to deploy for $HEAD_BRANCH"; env_name=""; version=""
+          fi
+          if [ -n "$version" ] && ! [[ "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+|sha-[0-9a-f]{40})$ ]]; then
+            echo "::error::version must be X.Y.Z or sha-<40 hex>"; exit 1
+          fi
+          echo "environment=$env_name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Plan: deploy \`$version\` to **${env_name:-nothing}**" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: plan
+    if: ${{ needs.plan.outputs.environment != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Protection rules on the environment (required reviewers for production, allowed refs)
+    # are configured in GitHub settings; see docs/engineering/ci-cd.md.
+    environment:
+      name: ${{ needs.plan.outputs.environment }}
+    permissions:
+      contents: read
+      id-token: write # OIDC federation to the cloud account; no long-lived cloud keys
+      packages: read
+      attestations: read
+    env:
+      DEPLOY_ENV: ${{ needs.plan.outputs.environment }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      REGISTRY: ghcr.io/${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Verify every image exists and has a signed provenance attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for app in api ai-engine workflow-worker document-worker web; do
+            ref="$REGISTRY/scai-$app:$VERSION"
+            gh attestation verify "oci://$ref" --repo "$GITHUB_REPOSITORY" > /dev/null
+            echo "verified $ref"
+          done
+      - name: Migrate database, roll out, health check
+        run: deployment/scripts/deploy.sh "$DEPLOY_ENV" "$VERSION"

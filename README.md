@@ -12,6 +12,7 @@ The repository is built stage by stage from the [build playbook](docs/playbook/p
 | Data model                                    | [docs/04-data-model](docs/04-data-model/erd.md)                  |
 | API and event standards                       | [docs/05-api](docs/05-api/api-standards.md)                      |
 | Repository layout, ownership and import rules | [docs/engineering/repository.md](docs/engineering/repository.md) |
+| CI/CD, releases and rollback                  | [docs/engineering/ci-cd.md](docs/engineering/ci-cd.md)           |
 
 ## Current state
 
@@ -95,6 +96,7 @@ To run every app in containers instead: `make stack-up` (stop with `make stack-d
 | `make typecheck`        | mypy (strict) and TypeScript (`next typegen` + `tsc`)                                        |
 | `make test`             | pytest (all Python apps) and vitest (TS packages)                                            |
 | `make test-integration` | Integration tests against the local Docker infrastructure (after `make infra-up db-migrate`) |
+| `make scan`             | Secret scan of git history (Gitleaks) and dependency/Dockerfile scan (Trivy)                 |
 | `make build`            | Next.js production build                                                                     |
 | `make check`            | All of the above. Run it before opening a pull request                                       |
 | `make format`           | Auto-fix formatting and safe lint issues                                                     |
