@@ -17,6 +17,6 @@
   "devDependencies": {
     "@scai/config": "workspace:*",
     "openapi-typescript": "^7",
-    "typescript": "^5"
+    "typescript": "^7"
   }
 }
