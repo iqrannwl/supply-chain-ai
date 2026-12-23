@@ -218,6 +218,63 @@
       ]
     },
     {
+      "id": "6f1d3c3e-0d6a-4c7b-9d43-1a0000000006",
+      "username": "sourcing",
+      "email": "sourcing@acme.example",
+      "emailVerified": true,
+      "firstName": "Sam",
+      "lastName": "Sourcing",
+      "enabled": true,
+      "attributes": {
+        "org_id": ["acme"]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SCAI_KEYCLOAK_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "6f1d3c3e-0d6a-4c7b-9d43-1a0000000007",
+      "username": "approver",
+      "email": "approver@acme.example",
+      "emailVerified": true,
+      "firstName": "Abe",
+      "lastName": "Approver",
+      "enabled": true,
+      "attributes": {
+        "org_id": ["acme"]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SCAI_KEYCLOAK_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "6f1d3c3e-0d6a-4c7b-9d43-1a0000000008",
+      "username": "supplier",
+      "email": "supplier@acme.example",
+      "emailVerified": true,
+      "firstName": "Sue",
+      "lastName": "Supplier",
+      "enabled": true,
+      "attributes": {
+        "org_id": ["acme"]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SCAI_KEYCLOAK_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
       "id": "6f1d3c3e-0d6a-4c7b-9d43-1a0000000004",
       "username": "globex-admin",
       "email": "admin@globex.example",

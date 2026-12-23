@@ -73,19 +73,28 @@ No endpoint writes balances, ledger rows, approval outcomes or statuses directly
 
 ## 3. Suppliers
 
+As built in Prompt 12 ([suppliers.md](../engineering/suppliers.md)). Contacts, addresses and categories take `If-Match` with the **supplier's** version and return the supplier.
+
 | Method | Path | A | Permission | Scope | Idem | IfM | Rel | Notes |
 |---|---|---|---|---|---|---|---|---|
-| GET | `/suppliers` | R | `supplier:read` | T | — | | MVP | `q`, `status`, `category_id`; sort `code`, `legal_name` |
-| POST | `/suppliers` | W | `supplier:create` | T | opt | | MVP | Response includes `duplicate_warnings`; `?acknowledge_duplicates=true` + reason to proceed |
-| GET | `/suppliers/{id}` | R | `supplier:read` | T | — | | MVP | `?expand=contacts,addresses,categories,products,scorecard` |
-| PATCH | `/suppliers/{id}` | W | `supplier:update` | T | opt | ✔ | MVP | |
-| POST | `/suppliers/{id}:submit` | W | `supplier:update` | T | req | ✔ | MVP | → `pending_approval`, creates approval request |
-| POST | `/suppliers/{id}:suspend` / `:reinstate` / `:archive` | W | `supplier:manage_status` | T | req | ✔ | MVP | Reason required; reinstate routes to approval |
-| CRUD | `/suppliers/{id}/contacts`, `/addresses`, `/categories` | R/W | `supplier:read` / `supplier:update` | T | opt | ✔ (PATCH) | MVP | |
-| GET/POST/PATCH | `/suppliers/{id}/products[/{sp_id}]` | R/W | `supplier:read` / `supplier:update` | T | opt | ✔ (PATCH) | MVP | Cross-references; `last_quoted_*` read-only |
-| POST | `/suppliers/{id}/contacts/{contact_id}:invite-to-portal` | W | `supplier:invite_portal` | T | req | | MVP | Supplier must be `approved` |
-| GET | `/suppliers/{id}/portal-users` | R | `supplier:read` | T | — | | MVP | |
-| POST | `/suppliers/{id}/portal-users/{link_id}:deactivate` | W | `supplier:invite_portal` | T | req | | MVP | |
+| GET | `/suppliers` | R | `supplier:read` | T | — | | MVP | `q` (code/legal/trading name), `status` (repeatable; default all but archived), `category_id`, `country`; sort `code`, `legal_name`, `-updated_at` |
+| POST | `/suppliers` | W | `supplier:create` | T | opt | | MVP | Creates `draft`. `409 POSSIBLE_DUPLICATE` lists candidates; resend with `acknowledge_duplicates` + `duplicate_reason` |
+| POST | `/suppliers:check-duplicates` | R | `supplier:read` | T | — | | MVP | Candidates for a name/identifiers being entered |
+| GET / PATCH | `/suppliers/{id}` | R/W | `supplier:read` / `supplier:update` | T | | ✔ (PATCH) | MVP | Always includes contacts, addresses, categories. PATCH refused while pending approval or archived |
+| POST | `/suppliers/{id}:submit` / `:revise` | W | `supplier:update` | T | | ✔ | MVP | Submit enforces required identifier fields |
+| POST | `/suppliers/{id}:approve` / `:reject` / `:reinstate` | W | `supplier:approve` | T | | ✔ | MVP | Reject needs `reason`; not by the submitter (`SELF_APPROVAL_FORBIDDEN`) |
+| POST | `/suppliers/{id}:suspend` / `:archive` | W | `supplier:manage_status` | T | | ✔ | MVP | Suspend needs `reason` |
+| POST / PATCH / DELETE | `/suppliers/{id}/contacts[/{contact_id}]` | W | `supplier:update` | T | | ✔ | MVP | One primary contact |
+| POST / PATCH / DELETE | `/suppliers/{id}/addresses[/{address_id}]` | W | `supplier:update` | T | | ✔ | MVP | One default per type |
+| POST / DELETE | `/suppliers/{id}/categories[/{category_id}]` | W | `supplier:update` | T | | ✔ | MVP | Approval covers subcategories |
+| GET / POST | `/suppliers/{id}/products` | R/W | `supplier:read` / `supplier:update` | T | opt (POST) | | MVP | Cross-references |
+| PATCH | `/suppliers/{id}/products/{crossref_id}` | W | `supplier:update` | T | | ✔ (own version) | MVP | `last_quoted_*` read-only |
+| GET | `/products/{id}/suppliers` | R | `supplier:read` | T | — | | MVP | Preferred first; `GET /products?supplier_id=` filters products (§2) |
+| GET | `/suppliers/{id}/scorecard` | R | `supplier:read` | T | — | | MVP | Up to 24 periods |
+| GET / PUT | `/supplier-identifier-fields` | R/W | `supplier:read` / `tenant:configure` | T | | ✔ (PUT) | MVP | Replaces the whole list |
+| GET | `/portal/v1/supplier` | R | `supplier_profile:read` | own | — | | MVP | Own supplier only; no internal fields |
+| POST / PATCH / DELETE | `/portal/v1/supplier/contacts[/{id}]`, `/portal/v1/supplier/addresses[/{id}]` | W | `supplier_profile:update` | own | | ✔ | MVP | Own supplier only |
+| POST | `/suppliers/{id}/contacts/{contact_id}:invite-to-portal`, `/suppliers/{id}/portal-users…` | W | `supplier:invite_portal` | T | req | | MVP | **Prompt 32** (portal) |
 | GET/POST | `/suppliers/{id}/contracts` | R/W | `contract:read` / `contract:manage` | T | opt | | MVP+ | |
 
 ## 4. Warehouses and locations

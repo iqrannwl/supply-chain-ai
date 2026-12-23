@@ -6,11 +6,13 @@ import { Suspense } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { apiClient } from "@/lib/api";
 import {
+  allPermissions,
   categoryOptions,
   loadCategories,
   requireSession,
   tenantWidePermissions,
 } from "@/lib/catalog";
+import { loadSupplierOptions } from "@/lib/suppliers";
 
 type Search = Record<string, string | string[] | undefined>;
 const SORTS = { sku: "SKU", name: "Name", "-updated_at": "Recently changed" } as const;
@@ -26,16 +28,19 @@ async function ProductList({ searchParams }: { searchParams: Promise<Search> }) 
   await requireSession("/catalog/products");
   const q = one(search.q);
   const categoryId = one(search.category_id);
+  const supplierId = one(search.supplier_id);
   const status = one(search.status) as (typeof STATUSES)[number] | undefined;
   const sort = (one(search.sort) ?? "sku") as keyof typeof SORTS;
   const cursor = one(search.cursor);
 
-  const [{ data, response }, categories, permissions] = await Promise.all([
+  const readable = await allPermissions();
+  const [{ data, response }, categories, permissions, suppliers] = await Promise.all([
     apiClient().GET("/api/v1/products", {
       params: {
         query: {
           q,
           category_id: categoryId,
+          supplier_id: supplierId,
           status: status ? [status] : undefined,
           sort: sort in SORTS ? sort : "sku",
           cursor,
@@ -45,6 +50,7 @@ async function ProductList({ searchParams }: { searchParams: Promise<Search> }) 
     }),
     loadCategories(),
     tenantWidePermissions(),
+    readable.has("supplier:read") ? loadSupplierOptions() : Promise.resolve([]),
   ]);
   if (!data) {
     return (
@@ -56,7 +62,13 @@ async function ProductList({ searchParams }: { searchParams: Promise<Search> }) 
     );
   }
   const next = new URLSearchParams();
-  for (const [k, v] of Object.entries({ q, category_id: categoryId, status, sort })) {
+  for (const [k, v] of Object.entries({
+    q,
+    category_id: categoryId,
+    supplier_id: supplierId,
+    status,
+    sort,
+  })) {
     if (v) next.set(k, v);
   }
   const firstPage = `/catalog/products?${next}`;
@@ -72,7 +84,7 @@ async function ProductList({ searchParams }: { searchParams: Promise<Search> }) 
           </Link>
         ) : null}
       </div>
-      <form role="search" className="grid gap-3 sm:grid-cols-5" action="/catalog/products">
+      <form role="search" className="grid gap-3 sm:grid-cols-6" action="/catalog/products">
         <Input
           name="q"
           aria-label="Search by SKU or name"
@@ -88,6 +100,16 @@ async function ProductList({ searchParams }: { searchParams: Promise<Search> }) 
             </option>
           ))}
         </Select>
+        {suppliers.length ? (
+          <Select name="supplier_id" aria-label="Supplier" defaultValue={supplierId ?? ""}>
+            <option value="">All suppliers</option>
+            {suppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.code} — {s.legal_name}
+              </option>
+            ))}
+          </Select>
+        ) : null}
         <Select name="status" aria-label="Status" defaultValue={status ?? ""}>
           <option value="">Active and inactive</option>
           {STATUSES.map((s) => (

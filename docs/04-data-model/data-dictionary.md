@@ -278,6 +278,8 @@ Units a product can be handled in, including the base unit (factor 1). **Owner**
 
 ## D. Suppliers
 
+> Built in migration M08 (Prompt 12); rules: [suppliers.md](../engineering/suppliers.md). As built: `supplier` also has `country`, `identifier_index text[]` (normalised values for duplicate detection), `duplicate_override_reason`, `submitted_by/at`, `decided_by/at`; `scorecard jsonb` became the table `supplier_scorecard` (per period: on-time %, quantity accuracy %, quote response %, lead-time variance, counts, `computed_at`); `supplier_address` has typed columns (`line1`, `line2`, `city`, `region`, `postal_code`, `country`) instead of `address jsonb`; `supplier_user_link` is replaced by `membership.supplier_id` (FK, `CHECK (kind = 'supplier' OR supplier_id IS NULL)`). Identifier field definitions live in `tenant_settings.supplier_identifier_fields`. `current_approval_request_id` arrives with the approval engine (Prompt 20).
+
 ### supplier
 **Owner** suppliers · C (terms), P (none directly) · mutable · archive. Status per SM-SUPPLIER.
 | Column | Type | Notes |
@@ -322,7 +324,7 @@ Cross-reference. **Owner** suppliers · C · mutable.
 | is_preferred | boolean | partial UQ (tenant_id, product_id) WHERE is_preferred |
 | status | text | `active` \| `inactive` |
 
-### supplier_user_link
+### supplier_user_link (not built — replaced by `membership.supplier_id`, Prompt 12 review)
 Portal identity ↔ supplier. `membership_id` → membership (kind = supplier), `supplier_id` → supplier, `status` (`active`, `deactivated`). UQ (tenant_id, membership_id) — one supplier per portal membership (Q-13 allows many users per supplier).
 
 ### supplier_contract (MVP+)

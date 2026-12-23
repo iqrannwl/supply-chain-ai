@@ -39,6 +39,12 @@ export async function tenantWidePermissions(): Promise<Set<string>> {
   );
 }
 
+/** Every permission the user has, in any scope (for read-only gating). */
+export async function allPermissions(): Promise<Set<string>> {
+  const { data } = await apiClient().GET("/api/v1/me/permissions");
+  return new Set((data?.data ?? []).map((grant) => grant.permission));
+}
+
 export async function loadUoms(): Promise<Uom[]> {
   const { data } = await apiClient().GET("/api/v1/uoms", { params: { query: { limit: 200 } } });
   return data?.data ?? [];
@@ -82,6 +88,8 @@ export interface FormState {
   ok?: boolean;
   message?: string;
   fields?: Record<string, string>;
+  /** The API's problem code, e.g. POSSIBLE_DUPLICATE. */
+  code?: string;
 }
 
 interface Problem {
@@ -105,5 +113,5 @@ export function problemState(error: unknown, status: number): FormState {
     problem.detail ??
     (Object.keys(fields).length ? "Check the highlighted fields." : problem.title) ??
     "The change could not be saved.";
-  return { message, fields };
+  return { message, fields, code: problem.code };
 }

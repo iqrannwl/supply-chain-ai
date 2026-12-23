@@ -110,6 +110,8 @@ async def resolve_principal(
             row,
             "Session has ended",
         )
+    if expected_kind == "supplier" and row.supplier_status == "archived":
+        _reject("the supplier account is archived", token, "SUPPLIER_ARCHIVED", row)
     if row.require_mfa and not mfa_amr_values.intersection(token.amr):
         _reject(
             "tenant requires MFA",
@@ -165,4 +167,5 @@ async def resolve_principal(
         kind=expected_kind,
         roles=frozenset(roles | roles_only),
         grants=grants,
+        supplier_id=row.supplier_id if expected_kind == "supplier" else None,
     )

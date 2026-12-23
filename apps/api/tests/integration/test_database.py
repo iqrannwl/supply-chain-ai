@@ -49,7 +49,7 @@ def app_conn(app_url: str) -> Iterator[psycopg.Connection]:
 def test_migrations_are_at_head(migrator_url: str) -> None:
     with psycopg.connect(_libpq(migrator_url)) as conn:
         version = conn.execute("SELECT version_num FROM alembic_version").fetchone()
-    assert version == ("0006",)
+    assert version == ("0007",)
 
 
 def test_extensions_installed(app_conn: psycopg.Connection) -> None:

@@ -310,7 +310,7 @@ Each migration ships with its prompt, includes RLS policies and grants for new t
 | M05 | Approvals (tables only) | `approval_policy`, `approval_policy_version`, `approval_request`, `approval_step`, `approval_decision` | 10 (schema) → 12 uses simple supplier approval → 20 completes the engine without schema-breaking changes |
 | M06 | Workflow registry | `workflow_definition`, `workflow_run` | 10 |
 | M07 | Catalog (built: migration `0006`) | `uom`, `category`, `product`, `product_uom`, `product_barcode`; plus `idempotency_key`, `outbox_event` and the catalog permissions. `embedding` deferred to Prompt 21 | 11 |
-| M08 | Suppliers | `supplier`, `supplier_contact`, `supplier_address`, `supplier_category`, `supplier_product`, `supplier_user_link` | 12 |
+| M08 | Suppliers (built: migration `0007`) | `supplier`, `supplier_contact`, `supplier_address`, `supplier_category`, `supplier_product`, `supplier_scorecard`; `membership.supplier_id` instead of `supplier_user_link`; `tenant_settings.supplier_identifier_fields`; supplier permissions | 12 |
 | M09 | Warehouses | `warehouse`, `location` (warehouse→default/transit location FKs `DEFERRABLE INITIALLY DEFERRED`) | 13 |
 | M10 | Inventory | `stock_movement`, `stock_ledger`, `stock_balance`, `stock_reservation`, `stock_transfer`, `stock_transfer_line`, `stock_adjustment`, `replenishment_param`, `reconciliation_run`, `reconciliation_mismatch` | 14 |
 | M11 | Documents | `document`, `document_version`, `document_link` (Prompt 16, for attachments) → `extraction_result`, `extraction_field`, `review_decision` (Prompt 29) | 16 → 29 |

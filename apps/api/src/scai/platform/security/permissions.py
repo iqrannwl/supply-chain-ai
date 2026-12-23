@@ -22,3 +22,11 @@ class Permission(StrEnum):
     CATALOG_MANAGE = "catalog:manage"
     PRODUCT_CREATE = "product:create"
     PRODUCT_UPDATE = "product:update"
+    # Suppliers (M08, Prompt 12)
+    SUPPLIER_READ = "supplier:read"
+    SUPPLIER_CREATE = "supplier:create"
+    SUPPLIER_UPDATE = "supplier:update"
+    SUPPLIER_MANAGE_STATUS = "supplier:manage_status"
+    SUPPLIER_APPROVE = "supplier:approve"
+    SUPPLIER_PROFILE_READ = "supplier_profile:read"
+    SUPPLIER_PROFILE_UPDATE = "supplier_profile:update"

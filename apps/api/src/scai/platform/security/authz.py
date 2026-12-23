@@ -51,6 +51,14 @@ def require_permission(principal: Principal, permission: Permission) -> None:
         raise ForbiddenError(permission, f"missing permission {permission.value}")
 
 
+def require_tenant_wide(principal: Principal, permission: Permission) -> None:
+    """For tenant-shared master data (catalog, suppliers): a change affects every legal entity
+    and site, so the permission must be granted tenant-wide."""
+    require_permission(principal, permission)
+    if not principal.allows(permission, ResourceScope()):
+        raise ForbiddenError(permission, f"{permission.value} must be granted tenant-wide")
+
+
 @dataclass(frozen=True)
 class Target:
     resource_type: str

@@ -70,7 +70,15 @@ def test_me(api: TestClient, tokens: TokenFactory, world: World) -> None:
         {"role": "buyer", "scope": {"type": "legal_entity", "id": str(world.a.le["LE1"])}}
     ]
     perms = api.get("/api/v1/me/permissions", headers=auth(tokens, world.a, "buyer")).json()
-    assert {p["permission"] for p in perms["data"]} == {"org:read", "tenant:read", "catalog:read"}
+    assert {p["permission"] for p in perms["data"]} == {
+        "org:read",
+        "tenant:read",
+        "catalog:read",
+        "supplier:read",
+        "supplier:create",
+        "supplier:update",
+        "supplier:manage_status",
+    }
 
 
 @pytest.mark.parametrize("case", ["no_org", "unknown_subject", "other_org", "portal_audience"])

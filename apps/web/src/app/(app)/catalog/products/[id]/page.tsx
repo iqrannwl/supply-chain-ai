@@ -8,7 +8,7 @@ import { ActionButton, ActionForm, SubmitButton } from "@/components/action-form
 import { SelectField, TextField } from "@/components/fields";
 import { StatusBadge } from "@/components/status-badge";
 import { apiClient } from "@/lib/api";
-import { loadUoms, requireSession, tenantWidePermissions } from "@/lib/catalog";
+import { allPermissions, loadUoms, requireSession, tenantWidePermissions } from "@/lib/catalog";
 
 import {
   addBarcode,
@@ -30,10 +30,11 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const { id } = await params;
   await requireSession(`/catalog/products/${id}`);
-  const [{ data: p, response }, uoms, permissions] = await Promise.all([
+  const [{ data: p, response }, uoms, permissions, readable] = await Promise.all([
     apiClient().GET("/api/v1/products/{product_id}", { params: { path: { product_id: id } } }),
     loadUoms(),
     tenantWidePermissions(),
+    allPermissions(),
   ]);
   if (!p) {
     if (response.status === 404) notFound();
@@ -43,9 +44,16 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       </p>
     );
   }
-  const { data: category } = await apiClient().GET("/api/v1/categories/{category_id}", {
-    params: { path: { category_id: p.category.id } },
-  });
+  const [{ data: category }, suppliers] = await Promise.all([
+    apiClient().GET("/api/v1/categories/{category_id}", {
+      params: { path: { category_id: p.category.id } },
+    }),
+    readable.has("supplier:read")
+      ? apiClient().GET("/api/v1/products/{product_id}/suppliers", {
+          params: { path: { product_id: id } },
+        })
+      : Promise.resolve(null),
+  ]);
   const labels = new Map(
     (category?.effective_attribute_schema ?? []).map((a) => [a.key, a.label] as const),
   );
@@ -222,6 +230,49 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
           </ActionForm>
         ) : null}
       </Card>
+
+      {suppliers?.data ? (
+        <Card>
+          <CardTitle>Suppliers</CardTitle>
+          {suppliers.data.length === 0 ? (
+            <p className="text-sm text-zinc-500">No supplier sells this product yet.</p>
+          ) : (
+            <Table>
+              <THead>
+                <tr>
+                  <TH>Supplier</TH>
+                  <TH>Supplier SKU</TH>
+                  <TH>Purchase unit</TH>
+                  <TH>Pack</TH>
+                  <TH>MOQ</TH>
+                  <TH>Lead time</TH>
+                </tr>
+              </THead>
+              <tbody>
+                {suppliers.data.map((x) => (
+                  <TRow key={x.id}>
+                    <TD>
+                      <Link
+                        href={`/suppliers/${x.supplier.id}`}
+                        className="underline-offset-4 hover:underline"
+                      >
+                        {x.supplier.name}
+                      </Link>{" "}
+                      {x.is_preferred ? <Badge>preferred</Badge> : null}{" "}
+                      {x.status === "inactive" ? <Badge variant="muted">inactive</Badge> : null}
+                    </TD>
+                    <TD className="font-mono">{x.supplier_sku}</TD>
+                    <TD>{x.purchase_uom.code}</TD>
+                    <TD className="font-mono">{x.pack_size}</TD>
+                    <TD className="font-mono">{x.moq ?? "—"}</TD>
+                    <TD>{x.lead_time_days != null ? `${x.lead_time_days} days` : "—"}</TD>
+                  </TRow>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Card>
+      ) : null}
     </>
   );
 }

@@ -1,6 +1,15 @@
 import { Badge } from "@scai/ui";
 
+const VARIANTS: Record<string, "success" | "warning" | "muted"> = {
+  active: "success",
+  approved: "success",
+  inactive: "warning",
+  draft: "warning",
+  pending_approval: "warning",
+  rejected: "warning",
+  suspended: "warning",
+};
+
 export function StatusBadge({ status }: { status: string }) {
-  const variant = status === "active" ? "success" : status === "inactive" ? "warning" : "muted";
-  return <Badge variant={variant}>{status}</Badge>;
+  return <Badge variant={VARIANTS[status] ?? "muted"}>{status.replace("_", " ")}</Badge>;
 }

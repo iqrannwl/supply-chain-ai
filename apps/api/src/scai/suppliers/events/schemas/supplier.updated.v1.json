@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.supplychain.ai/events/supplier.updated.v1.json",
+  "title": "supplier.updated v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["supplier_id", "code", "status", "changed_fields"],
+  "properties": {
+    "supplier_id": { "type": "string", "format": "uuid" },
+    "code": { "type": "string", "maxLength": 64 },
+    "status": {
+      "enum": ["draft", "pending_approval", "approved", "rejected", "suspended", "archived"]
+    },
+    "changed_fields": { "type": "array", "items": { "type": "string" } }
+  }
+}

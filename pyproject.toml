@@ -87,3 +87,13 @@ name = "shared kernel does not depend on platform or business modules"
 type = "forbidden"
 source_modules = ["scai.shared"]
 forbidden_modules = ["scai.platform", "scai.main"]
+
+[[tool.importlinter.contracts]]
+name = "business modules import each other only through <module>.api (repository rule 5)"
+type = "protected"
+protected_modules = ["scai.catalog", "scai.suppliers"]
+allowed_importers = ["scai.main"]
+ignored_imports = [
+    "scai.suppliers.** -> scai.catalog.api",
+    "scai.catalog.** -> scai.suppliers.api",
+]

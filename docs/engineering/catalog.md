@@ -84,8 +84,8 @@ append to the outbox but not read, change or delete it.
 
 ## 6. Not in this slice
 
-- Supplier cross-references (`supplier_product`) and the product list's `supplier_id` filter —
-  Prompt 12, with suppliers.
+- Supplier cross-references and the product list's `supplier_id` filter were added in Prompt 12
+  ([suppliers.md](suppliers.md)).
 - `embedding` column for semantic search — Prompt 21, once the embedding model is chosen.
 - CSV import (MVP+), product variants (choice C-02), editing a category's code, un-archiving.
 - The outbox relay and the purge of expired idempotency keys and published events.

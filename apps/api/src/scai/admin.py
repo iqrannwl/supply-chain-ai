@@ -21,6 +21,7 @@ Operator actions are also written to ``platform_audit_event``.
 import argparse
 import json
 import os
+import re
 import sys
 import uuid
 from dataclasses import dataclass
@@ -403,6 +404,303 @@ def seed_catalog(conn: psycopg.Connection[Any], tenant_id: uuid.UUID) -> None:
         )
 
 
+# Identifier fields and suppliers for the demo tenant. Field labels are examples a tenant admin
+# might configure; they encode no legal rules (Prompt 12: regional fields are configuration).
+DEMO_IDENTIFIER_FIELDS: list[dict[str, Any]] = [
+    {
+        "key": "vat",
+        "label": "VAT number",
+        "required": True,
+        "pattern": "[A-Z]{2}[0-9A-Z]{8,12}",
+        "countries": ["DE", "GB", "NL"],
+        "duplicate_check": True,
+    },
+    {
+        "key": "tax_id",
+        "label": "Tax ID",
+        "required": False,
+        "countries": ["US"],
+        "duplicate_check": True,
+    },
+    {"key": "reg_no", "label": "Company registration number"},
+]
+
+# (code, legal name, country, currency, identifiers, status, net days, categories,
+#  contact (name, email, title), address (line1, city, region, postal, country),
+#  cross-references (product sku, supplier sku, purchase unit, pack, moq, lead days, preferred))
+DEMO_SUPPLIERS: list[tuple[Any, ...]] = [
+    (
+        "NWB",
+        "Northwind Bearings Inc.",
+        "US",
+        "USD",
+        {"tax_id": "00-0000001"},
+        "approved",
+        30,
+        ["BEARINGS"],
+        ("Nora West", "nora.west@northwind.example", "Account manager"),
+        ("100 Example Way", "Springfield", "IL", "62701", "US"),
+        [
+            ("BRG-6200", "NW-6200-2RS", "BX", "1", "5", 7, True),
+            ("BRG-6201", "NW-6201-2RS", "BX", "1", "5", 7, True),
+            ("BRG-6203", "NW-6203-2RS", "BX", "1", "5", 7, True),
+        ],
+    ),
+    (
+        "FFS",
+        "Fieldline Fixings LLC",
+        "US",
+        "USD",
+        {"tax_id": "00-0000002"},
+        "approved",
+        45,
+        ["FASTENERS"],
+        ("Felix Ford", "felix@fixings.example", "Inside sales"),
+        ("2 Sample Street", "Columbus", "OH", "43004", "US"),
+        [("FST-M6-20", "FX-M6X20-A2", "BX", "1", "10", 3, True)],
+    ),
+    (
+        "HGS",
+        "Hamburg Glove Systems GmbH",
+        "DE",
+        "EUR",
+        {"vat": "DE000000001", "reg_no": "HRB 00001"},
+        "approved",
+        60,
+        ["SAFETY"],
+        ("Hanna Gross", "h.gross@hgs.example", "Key account"),
+        ("Musterstrasse 1", "Hamburg", None, "20095", "DE"),
+        [
+            ("GLV-NIT-M", "HG-NIT-M-100", "BX", "1", "20", 21, True),
+            ("GLV-NIT-L", "HG-NIT-L-100", "BX", "1", "20", 21, True),
+        ],
+    ),
+    (
+        "LUBR",
+        "Lubricant Resources Ltd",
+        "GB",
+        "GBP",
+        {"vat": "GB000000003"},
+        "approved",
+        30,
+        ["LUBRICANTS"],
+        ("Liam Reid", "liam@lubres.example", "Sales"),
+        ("1 Example Road", "Leeds", None, "LS1 1AA", "GB"),
+        [],
+    ),
+    (
+        "SBI",
+        "Second Bearing Imports Inc.",
+        "US",
+        "USD",
+        {},
+        "approved",
+        30,
+        ["BALL-BEARINGS"],
+        ("Sam Bell", "sam@sbi.example", None),
+        ("9 Sample Ave", "Dayton", "OH", "45402", "US"),
+        [("BRG-6200", "SBI-6200", "BX", "1", None, 14, False)],
+    ),
+    (
+        "NEWCO",
+        "Newco Packaging Inc.",
+        "US",
+        "USD",
+        {},
+        "draft",
+        None,
+        [],
+        ("Nia Cole", None, None),
+        None,
+        [],
+    ),
+    (
+        "PEND",
+        "Pending Tools B.V.",
+        "NL",
+        "EUR",
+        {"vat": "NL000000004B01"},
+        "pending_approval",
+        30,
+        [],
+        ("Piet Jansen", "piet@pendingtools.example", None),
+        ("Voorbeeldstraat 1", "Rotterdam", None, "3011", "NL"),
+        [],
+    ),
+    (
+        "SUSP",
+        "Suspended Safety Co.",
+        "US",
+        "USD",
+        {},
+        "suspended",
+        30,
+        ["SAFETY"],
+        ("Sid Park", None, None),
+        None,
+        [],
+    ),
+]
+DEMO_PORTAL_SUPPLIER = "NWB"  # supplier@acme.example acts for this supplier
+
+
+def _identifier_index(identifiers: dict[str, str]) -> list[str]:
+    checked = {f["key"] for f in DEMO_IDENTIFIER_FIELDS if f.get("duplicate_check")}
+    return sorted(
+        f"{k}:{re.sub(r'[^0-9A-Za-z]', '', v).upper()}"
+        for k, v in identifiers.items()
+        if k in checked
+    )
+
+
+def seed_suppliers(conn: psycopg.Connection[Any], tenant_id: uuid.UUID) -> dict[str, uuid.UUID]:
+    """Idempotent: existing supplier codes are left as they are. Needs the demo catalog."""
+    conn.execute(
+        "UPDATE tenant_settings SET supplier_identifier_fields = %s"
+        " WHERE tenant_id = %s AND supplier_identifier_fields = '[]'::jsonb",
+        (json.dumps(DEMO_IDENTIFIER_FIELDS), tenant_id),
+    )
+    ids: dict[str, uuid.UUID] = {}
+    for (
+        code,
+        legal_name,
+        country,
+        currency,
+        identifiers,
+        status,
+        net_days,
+        categories,
+        contact,
+        address,
+        crossrefs,
+    ) in DEMO_SUPPLIERS:
+        row = conn.execute(
+            "SELECT id FROM supplier WHERE tenant_id = %s AND lower(code) = lower(%s)",
+            (tenant_id, code),
+        ).fetchone()
+        if row is not None:
+            ids[code] = uuid.UUID(str(row[0]))
+            continue
+        supplier_id = uuid7()
+        ids[code] = supplier_id
+        reason = "demo: quality hold" if status == "suspended" else None
+        submitted = status != "draft"
+        conn.execute(
+            "INSERT INTO supplier (id, tenant_id, code, legal_name, country, default_currency,"
+            " identifiers, identifier_index, payment_terms_net_days, payment_terms_text, status,"
+            " status_reason, submitted_at, decided_at)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
+            " CASE WHEN %s THEN now() END, CASE WHEN %s THEN now() END)",
+            (
+                supplier_id,
+                tenant_id,
+                code,
+                legal_name,
+                country,
+                currency,
+                json.dumps(identifiers),
+                _identifier_index(identifiers),
+                net_days,
+                f"Net {net_days}" if net_days else None,
+                status,
+                reason,
+                submitted,
+                status in ("approved", "suspended"),
+            ),
+        )
+        name, email, title = contact
+        conn.execute(
+            "INSERT INTO supplier_contact (id, tenant_id, supplier_id, name, email, role_title,"
+            " is_primary) VALUES (%s, %s, %s, %s, %s, %s, true)",
+            (uuid7(), tenant_id, supplier_id, name, email, title),
+        )
+        if address is not None:
+            line1, city, region, postal, addr_country = address
+            for kind in ("order", "remit"):
+                conn.execute(
+                    "INSERT INTO supplier_address (id, tenant_id, supplier_id, type, line1, city,"
+                    " region, postal_code, country, is_default)"
+                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, true)",
+                    (
+                        uuid7(),
+                        tenant_id,
+                        supplier_id,
+                        kind,
+                        line1,
+                        city,
+                        region,
+                        postal,
+                        addr_country,
+                    ),
+                )
+        for cat_code in categories:
+            conn.execute(
+                "INSERT INTO supplier_category (id, tenant_id, supplier_id, category_id)"
+                " SELECT %s, %s, %s, id FROM category WHERE tenant_id = %s AND code = %s",
+                (uuid7(), tenant_id, supplier_id, tenant_id, cat_code),
+            )
+        for sku, supplier_sku, unit, pack, moq, lead, preferred in crossrefs:
+            conn.execute(
+                "INSERT INTO supplier_product (id, tenant_id, supplier_id, product_id,"
+                " supplier_sku, purchase_uom_id, pack_size, moq, lead_time_days, is_preferred)"
+                " SELECT %s, %s, %s, p.id, %s, u.id, %s, %s, %s, %s"
+                " FROM product p JOIN uom u ON u.tenant_id = p.tenant_id AND u.code = %s"
+                " WHERE p.tenant_id = %s AND p.sku = %s",
+                (
+                    uuid7(),
+                    tenant_id,
+                    supplier_id,
+                    supplier_sku,
+                    pack,
+                    moq,
+                    lead,
+                    preferred,
+                    unit,
+                    tenant_id,
+                    sku,
+                ),
+            )
+    return ids
+
+
+def add_portal_member(
+    conn: psycopg.Connection[Any],
+    tenant_id: uuid.UUID,
+    issuer: str,
+    member: Member,
+    supplier_id: uuid.UUID,
+) -> uuid.UUID:
+    """A supplier portal identity for one supplier (invitations arrive with the portal, Prompt
+    32). Idempotent."""
+    user_id = _ensure_user(conn, issuer, member)
+    row = conn.execute(
+        "SELECT id FROM membership WHERE tenant_id = %s AND user_id = %s", (tenant_id, user_id)
+    ).fetchone()
+    if row:
+        return uuid.UUID(str(row[0]))
+    membership_id = uuid7()
+    conn.execute(
+        "INSERT INTO membership (id, tenant_id, user_id, kind, status, supplier_id)"
+        " VALUES (%s, %s, %s, 'supplier', 'active', %s)",
+        (membership_id, tenant_id, user_id, supplier_id),
+    )
+    conn.execute(
+        "INSERT INTO role_assignment (id, tenant_id, membership_id, role_id, scope_type)"
+        " SELECT %s, %s, %s, id, 'tenant' FROM role"
+        " WHERE tenant_id IS NULL AND code = 'supplier_user'",
+        (uuid7(), tenant_id, membership_id),
+    )
+    _audit(
+        conn,
+        tenant_id,
+        "membership.created",
+        "membership",
+        membership_id,
+        {"email": member.email, "supplier_id": str(supplier_id)},
+    )
+    return membership_id
+
+
 # Synthetic demo data (CLAUDE.md rule 12). Subjects match infrastructure/docker/keycloak/realm.
 DEV_TENANTS: list[dict[str, Any]] = [
     {
@@ -444,8 +742,23 @@ DEV_TENANTS: list[dict[str, Any]] = [
                 "Cal Catalog",
                 (("catalog_manager", "tenant", None),),
             ),
+            Member(
+                "6f1d3c3e-0d6a-4c7b-9d43-1a0000000006",
+                "sourcing@acme.example",
+                "Sam Sourcing",
+                (("buyer", "tenant", None),),
+            ),
+            Member(
+                "6f1d3c3e-0d6a-4c7b-9d43-1a0000000007",
+                "approver@acme.example",
+                "Abe Approver",
+                (("approver", "tenant", None),),
+            ),
         ],
         "catalog": "acme",
+        "portal_member": Member(
+            "6f1d3c3e-0d6a-4c7b-9d43-1a0000000008", "supplier@acme.example", "Sue Supplier", ()
+        ),
     },
     {
         "slug": "globex",
@@ -496,6 +809,10 @@ def seed_dev(conn: psycopg.Connection[Any], issuer: str) -> None:
             add_member(conn, tenant_id, issuer, member)
         if spec.get("catalog"):
             seed_catalog(conn, tenant_id)
+            suppliers = seed_suppliers(conn, tenant_id)
+            add_portal_member(
+                conn, tenant_id, issuer, spec["portal_member"], suppliers[DEMO_PORTAL_SUPPLIER]
+            )
         print(f"{'created' if created else 'exists '} tenant {spec['slug']} ({tenant_id})")  # noqa: T201
 
 

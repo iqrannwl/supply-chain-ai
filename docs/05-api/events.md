@@ -72,7 +72,7 @@ AMQP transport: topic exchange `domain.events`, routing key = `event_type`, `con
 | `user.invited` / `user.deactivated` | identity | `membership_id`, `kind` | notifications, audit search index (FUT) |
 | `role.assignment_changed` | authz | `membership_id`, `role_code`, `scope` | authz cache invalidation |
 | `product.created` / `product.updated` / `product.status_changed` | catalog | `sku`, `status` | integrations (outbound if mastered here), AI embedding refresh |
-| `supplier.submitted` / `supplier.approved` / `supplier.suspended` / `supplier.reinstated` | suppliers | `code`, `status`, `reason_code?` | notifications, procurement (withdraw open RFQ invitations on suspend), integrations |
+| `supplier.created` / `supplier.updated` / `supplier.status_changed` (v1, built in Prompt 12; one status event with `action` = submit, approve, reject, revise, suspend, reinstate, archive replaces the per-transition names) | suppliers | `supplier_id`, `code`, `status`; `changed_fields` (updated); `previous_status`, `action`, `reason` (status_changed) | notifications, procurement (withdraw open RFQ invitations on suspend), integrations |
 | `warehouse.created` / `location.deactivated` | warehouses | `warehouse_id`, `code` | analytics |
 | `inventory.movement_posted` | inventory | `movement_id`, `movement_type`, `warehouse_id`, `product_ids[]`, `source_type`, `source_id` | analytics projections, integrations (outbound receipts/adjustments if configured), AI cache invalidation |
 | `inventory.movement_reversed` | inventory | `movement_id`, `reverses_movement_id` | analytics, integrations |

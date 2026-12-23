@@ -16,6 +16,12 @@ import type { FormState } from "@/lib/catalog";
 type Action = (state: FormState, form: FormData) => Promise<FormState>;
 
 const FieldErrors = createContext<Record<string, string>>({});
+const LastState = createContext<FormState>({});
+
+/** The last result of the surrounding ActionForm (for example to react to an error code). */
+export function useLastState(): FormState {
+  return useContext(LastState);
+}
 const Pending = createContext(false);
 
 /** Field-level messages from the last submission, keyed by API field name. */
@@ -63,7 +69,9 @@ export function ActionForm({
         <Alert variant={state.ok ? "success" : "destructive"}>{state.message}</Alert>
       ) : null}
       <Pending.Provider value={pending}>
-        <FieldErrors.Provider value={state.fields ?? {}}>{children}</FieldErrors.Provider>
+        <LastState.Provider value={state}>
+          <FieldErrors.Provider value={state.fields ?? {}}>{children}</FieldErrors.Provider>
+        </LastState.Provider>
       </Pending.Provider>
     </form>
   );

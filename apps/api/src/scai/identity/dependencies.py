@@ -244,7 +244,8 @@ async def portal_context(
 
     A supplier principal must be linked to exactly one supplier account; portal queries then filter
     by ``principal.supplier_id`` (``authz.require_own_supplier``). The link table arrives with the
-    supplier module (M08, Prompt 12); until then every portal sign-in is refused.
+    supplier module as ``membership.supplier_id`` (M08, Prompt 12); a portal member without one,
+    or whose supplier is archived, is refused.
     """
     async with _context(
         request,

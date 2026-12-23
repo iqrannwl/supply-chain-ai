@@ -107,10 +107,12 @@ Rules against privilege escalation (`identity/service.py`):
 - Creating legal entities and managing members need **tenant-wide** scope.
 - A tenant admin has no implicit approval rights (PRD §4.1).
 
-**Supplier portal (NFR-ISO-07).** A supplier principal must carry its one `supplier_id`. Portal
-code calls `authz.require_own_supplier()`, which gives 404 for any other supplier's record. The
-link table `supplier_user_link` arrives with M08 (Prompt 12); until then every portal sign-in is
-refused with 401.
+**Supplier portal (NFR-ISO-07).** A supplier principal must carry its one `supplier_id`, taken
+from `membership.supplier_id` (added in M08, Prompt 12; there is no separate link table). Portal
+code calls `authz.require_own_supplier()`, which gives 404 for any other supplier's record. A
+portal member without a supplier, or whose supplier is archived, is refused at sign-in with 401
+(`SUPPLIER_NOT_LINKED`, `SUPPLIER_ARCHIVED`). Supplier permissions and the portal boundary:
+[suppliers.md](suppliers.md).
 
 ## 5. Database defence in depth (RLS)
 

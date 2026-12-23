@@ -10,3 +10,6 @@ packages/api-client/src/schema.d.ts
 *.py
 docs/**
 CLAUDE.md
+tests/e2e/.auth/
+tests/e2e/test-results/
+tests/e2e/playwright-report/

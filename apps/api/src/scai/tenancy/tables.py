@@ -27,6 +27,7 @@ tenant_settings = Table(
     Column("allow_negative_available", Boolean, nullable=False),
     Column("require_mfa", Boolean, nullable=False),
     Column("audit_retention_days", Integer, nullable=False),
+    Column("supplier_identifier_fields", JSONB, nullable=False),
     *standard_columns(),
 )
 

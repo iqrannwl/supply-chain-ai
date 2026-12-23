@@ -55,7 +55,7 @@ make db-migrate
 - `make .env` creates `.env` with fresh random local passwords. Never put real secrets or customer data in it.
 - `make infra-up` starts PostgreSQL (pgvector), Redis, RabbitMQ, MinIO, Temporal and Keycloak (local sign-in) in Docker and waits until they are healthy.
 - `make db-migrate` applies the database migrations.
-- `make db-seed` creates synthetic demo tenants whose users match the local Keycloak realm (sign in as `admin@acme.example`, `buyer@acme.example`, `auditor@acme.example`, `catalog@acme.example` (catalog manager) or `admin@globex.example`; the password is `SCAI_KEYCLOAK_DEV_USER_PASSWORD` in `.env`). Existing checkouts run `make env-update` first to add the new settings.
+- `make db-seed` creates synthetic demo tenants whose users match the local Keycloak realm (sign in as `admin@acme.example`, `buyer@acme.example`, `auditor@acme.example`, `catalog@acme.example` (catalog manager), `sourcing@acme.example` (buyer, tenant-wide), `approver@acme.example` or `admin@globex.example`; the password is `SCAI_KEYCLOAK_DEV_USER_PASSWORD` in `.env`). Existing checkouts run `make env-update` first to add the new settings.
 
 Details, ports, reset and production differences: [docs/engineering/local-environment.md](docs/engineering/local-environment.md).
 

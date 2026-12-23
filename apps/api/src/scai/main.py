@@ -14,6 +14,8 @@ from scai.platform import database, health
 from scai.platform.http import CorrelationIdMiddleware, install_error_handlers
 from scai.platform.security.tokens import JwksKeySource, KeySource, TokenVerifier
 from scai.shared.logging import configure_logging
+from scai.suppliers.router import portal_router as supplier_portal_router
+from scai.suppliers.router import router as suppliers_router
 from scai.tenancy.router import router as tenancy_router
 
 
@@ -73,4 +75,6 @@ def create_app(
     app.include_router(tenancy_router)
     app.include_router(audit_router)
     app.include_router(catalog_router)
+    app.include_router(suppliers_router)
+    app.include_router(supplier_portal_router)
     return app

@@ -19,7 +19,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
 
-from sqlalchemy import and_, func, or_, select, tuple_, update
+from sqlalchemy import Select, and_, func, or_, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
 
 from scai.audit import recorder
@@ -152,6 +152,7 @@ async def list_products(
     sort: Sort,
     after: tuple[str | None, uuid.UUID] | None,
     limit: int,
+    restrict_to: Select[Any] | None = None,
 ) -> list[DbRow]:
     """Returns rows with category/base unit codes joined. Keyset on (sort key, id)."""
     require_read(ctx)
@@ -178,6 +179,8 @@ async def list_products(
         query = query.where(
             pc.id.in_(select(bc.product_id).where(bc.tenant_id == tenant, bc.barcode == barcode))
         )
+    if restrict_to is not None:  # a subquery of product ids, e.g. a supplier's cross-references
+        query = query.where(pc.id.in_(restrict_to))
     if category_id is not None:
         root = await categories.find(ctx, category_id)
         if root is None:

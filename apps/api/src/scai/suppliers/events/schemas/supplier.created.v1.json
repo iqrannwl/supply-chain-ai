@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.supplychain.ai/events/supplier.created.v1.json",
+  "title": "supplier.created v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["supplier_id", "code", "status"],
+  "properties": {
+    "supplier_id": { "type": "string", "format": "uuid" },
+    "code": { "type": "string", "maxLength": 64 },
+    "status": { "const": "draft" }
+  }
+}

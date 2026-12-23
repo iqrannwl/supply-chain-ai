@@ -4,6 +4,8 @@ import { expect, type Locator, type Page } from "@playwright/test";
 export const USERS = {
   catalog: "catalog@acme.example",
   buyer: "buyer@acme.example",
+  sourcing: "sourcing@acme.example",
+  approver: "approver@acme.example",
 } as const;
 
 export function password(): string {

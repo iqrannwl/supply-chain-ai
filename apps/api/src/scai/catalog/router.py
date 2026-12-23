@@ -52,6 +52,7 @@ from scai.platform.pagination import (
     encode_keyset,
     page_info,
 )
+from scai.suppliers import api as suppliers
 
 router = APIRouter(prefix="/api/v1", tags=["catalog"])
 IfMatch = Annotated[str | None, Header(alias="If-Match")]
@@ -276,6 +277,9 @@ async def list_products(
         Query(alias="status", description="Default: active and inactive"),
     ] = None,
     barcode: Annotated[str | None, Query(max_length=64, description="Exact barcode")] = None,
+    supplier_id: Annotated[
+        uuid.UUID | None, Query(description="Has a cross-reference with this supplier")
+    ] = None,
     sort: Annotated[Sort, Query()] = "sku",
 ) -> ProductPage:
     rows = await products.list_products(
@@ -287,6 +291,7 @@ async def list_products(
         sort=sort,
         after=decode_keyset(cursor),
         limit=limit,
+        restrict_to=(suppliers.product_ids_for_supplier(ctx, supplier_id) if supplier_id else None),
     )
     data = [_summary(r) for r in rows[:limit]]
     next_cursor = None
