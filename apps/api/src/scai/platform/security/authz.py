@@ -31,8 +31,19 @@ class ForbiddenError(ApiError):
         self.resource_id = resource_id
 
 
-def not_found(resource: str = "Resource") -> ApiError:
-    return ApiError(404, ErrorCode.NOT_FOUND, "Not found", f"{resource} not found")
+class NotVisibleError(ApiError):
+    """404 for a record the caller cannot see: missing, outside their scope or in another tenant
+    (the API never says which). The request context records it as ``authz.not_visible``."""
+
+    def __init__(self, resource_type: str, resource_id: uuid.UUID | None) -> None:
+        label = resource_type.replace("_", " ").capitalize()
+        super().__init__(404, ErrorCode.NOT_FOUND, "Not found", f"{label} not found")
+        self.resource_type = resource_type
+        self.resource_id = resource_id
+
+
+def not_found(resource_type: str = "resource", resource_id: uuid.UUID | None = None) -> ApiError:
+    return NotVisibleError(resource_type, resource_id)
 
 
 def require_permission(principal: Principal, permission: Permission) -> None:
@@ -49,7 +60,7 @@ class Target:
 
 def authorize_read(principal: Principal, permission: Permission, target: Target) -> None:
     if not principal.allows(permission, target.scope):
-        raise not_found(target.resource_type.replace("_", " ").capitalize())
+        raise not_found(target.resource_type, target.resource_id)
 
 
 def authorize_action(
@@ -73,4 +84,4 @@ def require_own_supplier(principal: Principal, record_supplier_id: uuid.UUID | N
         or principal.supplier_id is None
         or record_supplier_id != principal.supplier_id
     ):
-        raise not_found()
+        raise not_found("supplier_record", record_supplier_id)

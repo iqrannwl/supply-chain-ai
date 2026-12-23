@@ -10,7 +10,7 @@ apps/
     src/scai/shared/   shared kernel: settings, errors, correlation ids, logging, worker helpers
     src/scai/platform/ cross-cutting HTTP (errors, correlation), health, database engine; later identity/tenancy/authz/audit
     src/scai/migrations/ Alembic migrations, run with `scai-migrate` as scai_migrator
-    src/scai/<module>/ modules: identity, tenancy, audit (Prompt 9); business modules from Prompt 11
+    src/scai/<module>/ modules: identity, tenancy, audit (Prompts 9–10); business modules from Prompt 11
     openapi.json       committed, generated API contract (make api-generate)
   workflow-worker/     Temporal worker process — package `scai_workflow_worker`, depends on `scai`
   document-worker/     extraction worker process — package `scai_document_worker`, depends on `scai`

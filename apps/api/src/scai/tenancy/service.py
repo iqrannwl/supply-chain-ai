@@ -21,7 +21,13 @@ from scai.platform.security.principal import ResourceScope
 from scai.shared.errors import ApiError, ErrorCode, FieldError
 from scai.shared.ids import uuid7
 from scai.tenancy import repository as repo
-from scai.tenancy.schemas import LegalEntityCreate, LegalEntityUpdate, SiteCreate, SiteUpdate
+from scai.tenancy.schemas import (
+    LegalEntityCreate,
+    LegalEntityUpdate,
+    SiteCreate,
+    SiteUpdate,
+    TenantSettingsUpdate,
+)
 
 P = Permission
 
@@ -55,6 +61,37 @@ async def get_tenant(ctx: RequestContext) -> DbRow:
     return await repo.get_tenant(ctx)
 
 
+# ---- Tenant settings ------------------------------------------------------------------------
+
+
+async def get_settings(ctx: RequestContext) -> DbRow:
+    require_permission(ctx.principal, P.TENANT_READ)
+    return await repo.get_settings(ctx)
+
+
+async def update_settings(ctx: RequestContext, body: TenantSettingsUpdate, version: int) -> DbRow:
+    require_permission(ctx.principal, P.TENANT_CONFIGURE)
+    if not ctx.principal.allows(P.TENANT_CONFIGURE, ResourceScope()):
+        raise ForbiddenError(P.TENANT_CONFIGURE, "tenant settings need tenant-wide scope")
+    current = await repo.get_settings(ctx, lock=True)
+    if current.version != version:
+        raise version_conflict(current.version)
+    changes = body.model_dump(exclude_unset=True, exclude_none=True)
+    if not changes:
+        return current
+    row = await repo.update_settings(ctx, version, changes)
+    if row is None:
+        raise version_conflict(current.version)
+    await recorder.record(
+        ctx,
+        "tenant.settings_updated",
+        "tenant_settings",
+        current.id,
+        change_summary={k: {"old": getattr(current, k), "new": v} for k, v in changes.items()},
+    )
+    return row
+
+
 # ---- Legal entities -------------------------------------------------------------------------
 
 
@@ -75,7 +112,7 @@ async def get_legal_entity(ctx: RequestContext, entity_id: uuid.UUID) -> DbRow:
     require_permission(ctx.principal, P.ORG_READ)
     row = await repo.find_legal_entity(ctx, entity_id, ctx.principal.scope_filter(P.ORG_READ))
     if row is None:
-        raise not_found("Legal entity")
+        raise not_found("legal_entity", entity_id)
     return row
 
 
@@ -107,7 +144,7 @@ async def update_legal_entity(
     changes = body.model_dump(exclude_unset=True, exclude_none=True)
     current = await repo.find_legal_entity(ctx, entity_id, lock=True)
     if current is None:
-        raise not_found("Legal entity")
+        raise not_found("legal_entity", entity_id)
     if current.status == "archived":
         raise _archived_conflict("legal entity")
     if current.version != version:
@@ -132,7 +169,7 @@ async def archive_legal_entity(ctx: RequestContext, entity_id: uuid.UUID, versio
     authorize_action(ctx.principal, P.ORG_READ, P.ORG_MANAGE, _le_target(entity_id))
     current = await repo.find_legal_entity(ctx, entity_id, lock=True)
     if current is None:
-        raise not_found("Legal entity")
+        raise not_found("legal_entity", entity_id)
     if current.status == "archived":
         raise _archived_conflict("legal entity")
     if current.version != version:
@@ -181,7 +218,7 @@ async def get_site(ctx: RequestContext, site_id: uuid.UUID) -> DbRow:
     require_permission(ctx.principal, P.ORG_READ)
     row = await repo.find_site(ctx, site_id, ctx.principal.scope_filter(P.ORG_READ))
     if row is None:
-        raise not_found("Site")
+        raise not_found("site", site_id)
     return row
 
 

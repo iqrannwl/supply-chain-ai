@@ -12,6 +12,10 @@ Examples::
         --issuer http://localhost:58080/realms/scai --admin-subject <idp sub> \\
         --admin-email admin@acme.example --admin-name "Acme Admin"
     scai-admin seed-dev          # synthetic demo tenants matching the local Keycloak realm
+    scai-admin audit-purge --tenant acme           # dry run: count expired audit events
+    scai-admin audit-purge --all-tenants --apply   # delete events past each tenant's retention
+
+Operator actions are also written to ``platform_audit_event``.
 """
 
 import argparse
@@ -24,6 +28,8 @@ from typing import Any
 
 import psycopg
 
+from scai.audit.catalog import lookup
+from scai.audit.redaction import safe_summary
 from scai.config import POSTGRES_SCHEME
 from scai.shared.ids import uuid7
 
@@ -41,14 +47,19 @@ def _connect() -> psycopg.Connection[Any]:
 
 def _audit(
     conn: psycopg.Connection[Any],
-    tenant_id: uuid.UUID,
+    tenant_id: uuid.UUID | None,
     action: str,
     resource_type: str,
     resource_id: uuid.UUID | None,
     summary: dict[str, Any] | None = None,
+    *,
+    platform: bool = False,
 ) -> None:
+    """Record an operator action in the tenant's audit log, or in the platform log."""
+    lookup(action)
+    table = "platform_audit_event" if platform else "audit_event"
     conn.execute(
-        "INSERT INTO audit_event (id, tenant_id, occurred_at, actor_type, action, resource_type,"
+        f"INSERT INTO {table} (id, tenant_id, occurred_at, actor_type, action, resource_type,"  # noqa: S608
         " resource_id, outcome, correlation_id, source, change_summary)"
         " VALUES (%s, %s, now(), 'system', %s, %s, %s, 'success', %s, 'cli', %s)",
         (
@@ -58,7 +69,7 @@ def _audit(
             resource_type,
             resource_id,
             uuid.uuid4().hex,
-            json.dumps(summary) if summary else None,
+            json.dumps(safe_summary(summary)) if summary else None,
         ),
     )
 
@@ -182,14 +193,9 @@ def provision_tenant(
         " VALUES (%s, %s, %s, %s, %s)",
         (uuid7(), tenant_id, name, issuer, org_id),
     )
-    _audit(
-        conn,
-        tenant_id,
-        "tenant.provisioned",
-        "tenant",
-        tenant_id,
-        {"slug": slug, "idp_org_id": org_id},
-    )
+    summary = {"slug": slug, "idp_org_id": org_id}
+    _audit(conn, tenant_id, "tenant.provisioned", "tenant", tenant_id, summary)
+    _audit(conn, tenant_id, "tenant.provisioned", "tenant", tenant_id, summary, platform=True)
     return tenant_id, True
 
 
@@ -299,6 +305,41 @@ def seed_dev(conn: psycopg.Connection[Any], issuer: str) -> None:
         print(f"{'created' if created else 'exists '} tenant {spec['slug']} ({tenant_id})")  # noqa: T201
 
 
+def audit_purge(
+    conn: psycopg.Connection[Any], *, slugs: list[str] | None, apply: bool, batch: int = 10_000
+) -> dict[str, int]:
+    """Count (or, with ``apply``, delete) audit events older than each tenant's retention period.
+    Deletion goes through ``app_purge_expired_audit``, which the database allows only for expired
+    rows; every applied purge is recorded in both the tenant and the platform audit logs."""
+    query = "SELECT id, slug FROM tenant"
+    rows = (
+        conn.execute(query + " WHERE slug = ANY(%s) ORDER BY slug", (slugs,)).fetchall()
+        if slugs
+        else conn.execute(query + " ORDER BY slug").fetchall()
+    )
+    if slugs and len(rows) != len(set(slugs)):
+        missing = sorted(set(slugs) - {slug for _, slug in rows})
+        sys.exit(f"unknown tenant: {', '.join(missing)}")
+    result: dict[str, int] = {}
+    for tenant_id, slug in rows:
+        total = 0
+        while True:
+            row = conn.execute(
+                "SELECT app_purge_expired_audit(%s, %s, %s)", (tenant_id, apply, batch)
+            ).fetchone()
+            count = int(row[0]) if row else 0
+            total += count
+            if not apply or count < batch:
+                break
+        if apply and total:
+            summary = {"deleted": total}
+            _audit(conn, tenant_id, "audit.purged", "audit_event", None, summary)
+            _audit(conn, tenant_id, "audit.purged", "audit_event", None, summary, platform=True)
+        conn.commit()
+        result[slug] = total
+    return result
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="scai-admin", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -317,6 +358,11 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--admin-name", required=True)
     s = sub.add_parser("seed-dev", help="synthetic demo tenants for the local Keycloak realm")
     s.add_argument("--issuer", default=os.environ.get("SCAI_AUTH_ISSUER", DEV_ISSUER_DEFAULT))
+    r = sub.add_parser("audit-purge", help="count or delete audit events past retention")
+    target = r.add_mutually_exclusive_group(required=True)
+    target.add_argument("--tenant", action="append", dest="tenants", metavar="SLUG")
+    target.add_argument("--all-tenants", action="store_true")
+    r.add_argument("--apply", action="store_true", help="delete; without it, only count")
     args = parser.parse_args(argv)
 
     with _connect() as conn:
@@ -343,6 +389,11 @@ def main(argv: list[str] | None = None) -> None:
                 ),
             )
             print(f"{'created' if created else 'exists'} tenant {args.slug} ({tenant_id})")  # noqa: T201
+        elif args.command == "audit-purge":
+            counts = audit_purge(conn, slugs=args.tenants, apply=args.apply)
+            verb = "deleted" if args.apply else "would delete"
+            for slug, count in counts.items():
+                print(f"{slug}: {verb} {count} expired audit events")  # noqa: T201
         else:
             if os.environ.get("SCAI_ENVIRONMENT", "local") not in ("local", "test"):
                 sys.exit("seed-dev only runs in local or test environments")

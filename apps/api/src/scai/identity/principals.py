@@ -6,7 +6,7 @@ logged (without the token) for investigation."""
 import logging
 import uuid
 from datetime import datetime
-from typing import NoReturn
+from typing import Any, NoReturn
 
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -29,16 +29,45 @@ _KNOWN_PERMISSIONS = {p.value: p for p in Permission}
 
 
 class AuthenticationError(ApiError):
-    def __init__(self, reason: str, detail: str = "Authentication required") -> None:
+    """401. ``reason`` is for logs only; ``reason_code`` and the ids (when the token was genuine and
+    matched a tenant) let the request context record the rejection in the audit log."""
+
+    def __init__(
+        self,
+        reason: str,
+        detail: str = "Authentication required",
+        *,
+        reason_code: str = "TOKEN_INVALID",
+        tenant_id: uuid.UUID | None = None,
+        user_id: uuid.UUID | None = None,
+        membership_id: uuid.UUID | None = None,
+    ) -> None:
         super().__init__(401, ErrorCode.UNAUTHENTICATED, "Unauthenticated", detail)
         self.reason = reason
+        self.reason_code = reason_code
+        self.tenant_id = tenant_id
+        self.user_id = user_id
+        self.membership_id = membership_id
 
 
-def _reject(reason: str, token: VerifiedToken, detail: str = "Authentication required") -> NoReturn:
+def _reject(
+    reason: str,
+    token: VerifiedToken,
+    code: str,
+    row: Any = None,
+    detail: str = "Authentication required",
+) -> NoReturn:
     logger.warning(
         "authentication rejected: %s (issuer=%s, subject=%s)", reason, token.issuer, token.subject
     )
-    raise AuthenticationError(reason, detail)
+    raise AuthenticationError(
+        reason,
+        detail,
+        reason_code=code,
+        tenant_id=getattr(row, "tenant_id", None),
+        user_id=getattr(row, "user_id", None),
+        membership_id=getattr(row, "membership_id", None),
+    )
 
 
 async def resolve_principal(
@@ -50,7 +79,7 @@ async def resolve_principal(
 ) -> Principal:
     """Must run inside a transaction; sets the tenant for row-level security on success."""
     if token.org_id is None:
-        _reject("token has no organization claim", token)
+        _reject("token has no organization claim", token, "NO_ORG_CLAIM")
     row = (
         await connection.execute(
             text("SELECT * FROM app_resolve_login(:iss, :sub, :org)"),
@@ -58,20 +87,37 @@ async def resolve_principal(
         )
     ).one_or_none()
     if row is None:
-        _reject("no membership for subject in organization", token)
+        _reject("no membership for subject in organization", token, "NO_MEMBERSHIP")
     if row.tenant_status != "active":
-        _reject(f"tenant is {row.tenant_status}", token)
+        _reject(f"tenant is {row.tenant_status}", token, "TENANT_INACTIVE", row)
     if row.user_status != "active":
-        _reject("user is disabled", token)
+        _reject("user is disabled", token, "USER_DISABLED", row)
     if row.membership_status != "active":
-        _reject(f"membership is {row.membership_status}", token)
+        _reject(f"membership is {row.membership_status}", token, "MEMBERSHIP_INACTIVE", row)
     if row.membership_kind != expected_kind:
-        _reject(f"{row.membership_kind} membership used on the {expected_kind} surface", token)
+        _reject(
+            f"{row.membership_kind} membership used on the {expected_kind} surface",
+            token,
+            "WRONG_SURFACE",
+            row,
+        )
     revoked: datetime | None = row.sessions_revoked_at
     if revoked is not None and token.issued_at <= revoked.timestamp():
-        _reject("session was revoked after the token was issued", token, "Session has ended")
+        _reject(
+            "session was revoked after the token was issued",
+            token,
+            "SESSION_REVOKED",
+            row,
+            "Session has ended",
+        )
     if row.require_mfa and not mfa_amr_values.intersection(token.amr):
-        _reject("tenant requires MFA", token, "Multi-factor authentication is required")
+        _reject(
+            "tenant requires MFA",
+            token,
+            "MFA_REQUIRED",
+            row,
+            "Multi-factor authentication is required",
+        )
 
     tenant_id: uuid.UUID = row.tenant_id
     await set_tenant(connection, tenant_id)

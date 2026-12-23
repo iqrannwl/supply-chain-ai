@@ -30,6 +30,7 @@ One row per tenant; operational switches. **Owner** tenancy · **Sens.** I · mu
 |---|---|---|
 | allow_negative_available | boolean | default false (FR-TEN-07) |
 | require_mfa | boolean | default false; tokens without an MFA `amr` value are refused (Prompt 9) |
+| audit_retention_days | integer | default 2555 (7 years); `CK 365..36500` (Prompt 10) |
 | adjustment_approval_limit_amount | numeric(20,4) | **NULL** = always use qty limit |
 | adjustment_approval_limit_currency | char(3) | **NULL** |
 | adjustment_approval_limit_qty | numeric(20,6) | **NULL** |
@@ -189,7 +190,7 @@ Consumer dedupe. PK (consumer, event_id); `tenant_id`, `processed_at`. Purge aft
 | actor_type | text | `user` \| `supplier_user` \| `system` \| `ai_agent` \| `integration` |
 | actor_id | uuid **NULL** | user / agent_version / integration id |
 | on_behalf_of_user_id | uuid **NULL** | for AI actions |
-| action | text | e.g. `po.approve`, `auth.login_failed` |
+| action | text | from the action catalogue (`scai.audit.catalog`), e.g. `po.sent`, `auth.login_rejected` |
 | resource_type | text | |
 | resource_id | uuid **NULL** | |
 | outcome | text | `success` \| `denied` \| `failed` |
@@ -198,10 +199,10 @@ Consumer dedupe. PK (consumer, event_id); `tenant_id`, `processed_at`. Purge aft
 | source | text | `web` \| `api` \| `portal` \| `worker` \| `integration` \| `ai` \| `cli` (operator commands) |
 | ip_hash | text **NULL** | salted hash |
 | change_summary | jsonb **NULL** | field names; old/new only for non-sensitive fields |
-IX (tenant_id, occurred_at DESC), (tenant_id, resource_type, resource_id), (tenant_id, actor_id, occurred_at). Partition by month later (M20).
+IX (tenant_id, occurred_at DESC), (tenant_id, resource_type, resource_id), (tenant_id, actor_id, occurred_at), (tenant_id, id DESC) for paging. Partition by month later (M20). Deletion only through `app_purge_expired_audit` for rows past `tenant_settings.audit_retention_days` (M04b); see [audit.md](../engineering/audit.md).
 
 ### platform_audit_event (global)
-Same columns as `audit_event` plus `tenant_id` **NULL**; for operator actions (tenant provisioning, cross-tenant jobs). Readable only by platform security.
+Same columns as `audit_event` plus `tenant_id` **NULL**; for operator actions (tenant provisioning, retention purge) and security events with no tenant (rejected sign-in from an unknown organization). Runtime role: INSERT only. Readable only by platform security. Created in M04b (Prompt 10).
 
 ### fx_rate
 **Owner** shared (finance config) · I · mutable · keep history.

@@ -47,6 +47,33 @@ async def get_tenant(ctx: RequestContext) -> DbRow:
     return (await ctx.db.execute(query)).one()
 
 
+async def get_settings(ctx: RequestContext, *, lock: bool = False) -> DbRow:
+    query = select(tenant_settings).where(tenant_settings.c.tenant_id == ctx.principal.tenant_id)
+    if lock:
+        query = query.with_for_update()
+    return (await ctx.db.execute(query)).one()
+
+
+async def update_settings(
+    ctx: RequestContext, version: int, values: dict[str, Any]
+) -> DbRow | None:
+    statement = (
+        update(tenant_settings)
+        .where(
+            tenant_settings.c.tenant_id == ctx.principal.tenant_id,
+            tenant_settings.c.version == version,
+        )
+        .values(
+            version=tenant_settings.c.version + 1,
+            updated_at=func.now(),
+            updated_by=ctx.principal.user_id,
+            **values,
+        )
+        .returning(tenant_settings)
+    )
+    return (await ctx.db.execute(statement)).one_or_none()
+
+
 async def list_legal_entities(
     ctx: RequestContext, f: ScopeFilter, *, after: uuid.UUID | None, limit: int
 ) -> list[DbRow]:

@@ -56,7 +56,7 @@ async def list_members(ctx: RequestContext, *, after: uuid.UUID | None, limit: i
 async def _member(ctx: RequestContext, membership_id: uuid.UUID, *, lock: bool = False) -> DbRow:
     row = await repo.find_member(ctx, membership_id, lock=lock)
     if row is None:
-        raise not_found("Member")
+        raise not_found("membership", membership_id)
     return row
 
 
@@ -172,7 +172,7 @@ async def remove_role(
     await _member(ctx, membership_id, lock=True)
     assignment = await repo.find_assignment(ctx, membership_id, assignment_id)
     if assignment is None:
-        raise not_found("Role assignment")
+        raise not_found("role_assignment", assignment_id)
     scope = Scope(ScopeType(assignment.scope_type), assignment.scope_id)
     if scope.type == ScopeType.WAREHOUSE:
         resource = ResourceScope(warehouse_id=scope.id)

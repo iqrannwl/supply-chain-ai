@@ -49,6 +49,19 @@ class TenantOut(BaseModel):
     require_mfa: bool
 
 
+class TenantSettingsOut(BaseModel):
+    require_mfa: bool
+    audit_retention_days: int = Field(description="Audit events older than this are purged")
+    version: int
+    updated_at: datetime
+
+
+class TenantSettingsUpdate(_Request):
+    """Settings a tenant admin may change. More settings join as their modules are built."""
+
+    audit_retention_days: Annotated[int, Field(ge=365, le=36500)] | None = None
+
+
 class LegalEntityCreate(_Request):
     code: Code
     name: Name

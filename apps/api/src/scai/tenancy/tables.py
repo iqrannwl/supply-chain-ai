@@ -1,6 +1,6 @@
 """Core table definitions for queries. The schema itself is owned by migration M02."""
 
-from sqlalchemy import Boolean, Column, Table, Text, Uuid
+from sqlalchemy import Boolean, Column, Integer, Table, Text, Uuid
 from sqlalchemy.dialects.postgresql import JSONB
 
 from scai.platform.columns import standard_columns
@@ -26,6 +26,7 @@ tenant_settings = Table(
     Column("tenant_id", Uuid, nullable=False),
     Column("allow_negative_available", Boolean, nullable=False),
     Column("require_mfa", Boolean, nullable=False),
+    Column("audit_retention_days", Integer, nullable=False),
     *standard_columns(),
 )
 

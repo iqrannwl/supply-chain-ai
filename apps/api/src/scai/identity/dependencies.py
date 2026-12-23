@@ -2,11 +2,19 @@
 
 Order for every protected request: verify the bearer token → resolve the principal from the
 database → set ``app.tenant_id`` for row-level security → run the endpoint → commit. Any error
-rolls back; a 403 is then recorded as a denied attempt in a separate transaction.
+rolls back. Security events are then recorded in a separate transaction (Prompt 10):
+
+- a genuine token that grants no access → ``auth.login_rejected`` in the tenant's audit log when
+  the tenant is known, otherwise in the platform audit log (throttled per subject and reason);
+- a 403 → ``authz.denied``; a 404 for a record the caller cannot see → ``authz.not_visible``.
+
+Tokens that fail signature or claim checks are logged (never stored): anyone can send garbage, and
+storing it would let them fill the database.
 """
 
 import hmac
 import logging
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -18,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from scai.audit import recorder
 from scai.identity.principals import AuthenticationError, resolve_principal
 from scai.platform.database import tenant_transaction
-from scai.platform.security.authz import ForbiddenError
+from scai.platform.security.authz import ForbiddenError, NotVisibleError
 from scai.platform.security.context import RequestContext, Source
 from scai.platform.security.principal import MembershipKind
 from scai.platform.security.tokens import TokenError, TokenVerifier, VerifiedToken
@@ -28,6 +36,8 @@ from scai.shared.errors import ApiError, ErrorCode
 logger = logging.getLogger("scai.security")
 _bearer = HTTPBearer(auto_error=False, description="OIDC access token (sent by the web BFF)")
 _TRUSTED_SOURCES: frozenset[Source] = frozenset(("web", "portal"))
+_REJECTION_THROTTLE_SECONDS = 60.0
+_recent_rejections: dict[tuple[str, str, str], float] = {}
 
 
 async def _verified_token(
@@ -41,7 +51,7 @@ async def _verified_token(
     try:
         return await verifier.verify(credentials.credentials, audience=audience)
     except TokenError as exc:
-        logger.info("token rejected: %s", exc)
+        logger.info("token rejected: %s", exc, extra={"security_event": "token_rejected"})
         raise AuthenticationError(str(exc)) from None
 
 
@@ -78,6 +88,8 @@ async def _context(
     token = await _verified_token(request, credentials, audience)
     engine = _engine(request)
     settings = request.app.state.settings
+    source = _source(request, default_source)
+    ip_hash = _ip_hash(request)
     async with engine.connect() as connection:
         transaction = await connection.begin()
         try:
@@ -88,7 +100,17 @@ async def _context(
                 mfa_amr_values=frozenset(settings.auth_mfa_amr_values),
             )
             if kind == "supplier" and principal.supplier_id is None:
-                raise AuthenticationError("supplier user is not linked to a supplier account")
+                raise AuthenticationError(
+                    "supplier user is not linked to a supplier account",
+                    reason_code="SUPPLIER_NOT_LINKED",
+                    tenant_id=principal.tenant_id,
+                    user_id=principal.user_id,
+                    membership_id=principal.membership_id,
+                )
+        except AuthenticationError as rejected:
+            await transaction.rollback()
+            await _record_rejection(engine, token, rejected, source, ip_hash)
+            raise
         except BaseException:
             await transaction.rollback()
             raise
@@ -96,12 +118,12 @@ async def _context(
             principal=principal,
             db=connection,
             correlation_id=correlation.get_current(),
-            source=_source(request, default_source),
-            ip_hash=_ip_hash(request),
+            source=source,
+            ip_hash=ip_hash,
         )
         try:
             yield ctx
-        except ForbiddenError as denied:
+        except (ForbiddenError, NotVisibleError) as denied:
             await transaction.rollback()
             await _record_denial(engine, ctx, denied)
             raise
@@ -112,22 +134,88 @@ async def _context(
             await transaction.commit()
 
 
-async def _record_denial(engine: AsyncEngine, ctx: RequestContext, denied: ForbiddenError) -> None:
+def _throttled(key: tuple[str, str, str]) -> bool:
+    """One rejection record per subject and reason per minute and process: a deactivated user's
+    open browser tab must not write a row on every request."""
+    now = time.monotonic()
+    if len(_recent_rejections) > 10_000:
+        _recent_rejections.clear()
+    last = _recent_rejections.get(key)
+    if last is not None and now - last < _REJECTION_THROTTLE_SECONDS:
+        return True
+    _recent_rejections[key] = now
+    return False
+
+
+async def _record_rejection(
+    engine: AsyncEngine,
+    token: VerifiedToken,
+    rejected: AuthenticationError,
+    source: Source,
+    ip_hash: str | None,
+) -> None:
+    if _throttled((rejected.reason_code, token.issuer, token.subject)):
+        return
+    summary = {"issuer": token.issuer, "subject": token.subject, "org": token.org_id}
+    try:
+        if rejected.tenant_id is not None:
+            async with tenant_transaction(engine, rejected.tenant_id) as connection:
+                await recorder.record_event(
+                    connection,
+                    tenant_id=rejected.tenant_id,
+                    actor=recorder.Actor("user", rejected.user_id),
+                    action="auth.login_rejected",
+                    resource_type="membership",
+                    resource_id=rejected.membership_id,
+                    outcome="denied",
+                    reason_code=rejected.reason_code,
+                    correlation_id=correlation.get_current(),
+                    source=source,
+                    ip_hash=ip_hash,
+                    change_summary=summary,
+                )
+        else:
+            async with engine.begin() as connection:
+                await recorder.record_platform(
+                    connection,
+                    "auth.login_rejected",
+                    "membership",
+                    None,
+                    actor=recorder.Actor("user"),
+                    outcome="denied",
+                    reason_code=rejected.reason_code,
+                    correlation_id=correlation.get_current(),
+                    source=source,
+                    ip_hash=ip_hash,
+                    change_summary=summary,
+                )
+    except Exception:  # recording a rejection must not turn a 401 into a 500
+        logger.exception("could not record rejected sign-in")
+
+
+async def _record_denial(
+    engine: AsyncEngine, ctx: RequestContext, denied: ForbiddenError | NotVisibleError
+) -> None:
+    if isinstance(denied, ForbiddenError):
+        action, summary = (
+            "authz.denied",
+            {"permission": denied.permission.value} if denied.permission else None,
+        )
+    else:
+        action, summary = "authz.not_visible", None
     try:
         async with tenant_transaction(engine, ctx.principal.tenant_id) as connection:
             await recorder.record(
                 ctx,
-                "authz.denied",
+                action,
                 denied.resource_type,
                 denied.resource_id,
                 outcome="denied",
                 reason_code=denied.code.value,
-                change_summary={"permission": denied.permission.value}
-                if denied.permission
-                else None,
+                change_summary=summary,
                 connection=connection,
             )
-    except Exception:  # auditing a denial must not turn a 403 into a 500
+    except Exception:  # auditing a denial must not turn a 403/404 into a 500
         logger.exception("could not record denied attempt")
 
 

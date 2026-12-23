@@ -20,6 +20,8 @@ from scai.tenancy.schemas import (
     SitePage,
     SiteUpdate,
     TenantOut,
+    TenantSettingsOut,
+    TenantSettingsUpdate,
 )
 
 router = APIRouter(prefix="/api/v1", tags=["tenancy"])
@@ -41,6 +43,23 @@ def _site(row: DbRow) -> SiteOut:
 @router.get("/tenant", openapi_extra=_perm("tenant:read", "read", "T"))
 async def get_tenant(ctx: Ctx) -> TenantOut:
     return TenantOut.model_validate((await service.get_tenant(ctx))._mapping)
+
+
+@router.get("/tenant/settings", openapi_extra=_perm("tenant:read", "read", "T"))
+async def get_tenant_settings(ctx: Ctx, response: Response) -> TenantSettingsOut:
+    out = TenantSettingsOut.model_validate((await service.get_settings(ctx))._mapping)
+    set_etag(response, out.version)
+    return out
+
+
+@router.patch("/tenant/settings", openapi_extra=_perm("tenant:configure", "write", "T"))
+async def update_tenant_settings(
+    ctx: Ctx, body: TenantSettingsUpdate, response: Response, if_match: IfMatch = None
+) -> TenantSettingsOut:
+    row = await service.update_settings(ctx, body, required_version(if_match))
+    out = TenantSettingsOut.model_validate(row._mapping)
+    set_etag(response, out.version)
+    return out
 
 
 @router.get("/legal-entities", openapi_extra=_perm("org:read", "read", "LE"))

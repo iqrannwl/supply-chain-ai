@@ -9,7 +9,7 @@ Status: **DRAFT — awaiting review**. Rules: [api-standards.md](api-standards.m
 - **Idem** — `req` Idempotency-Key required, `opt` optional, `—` not applicable. **IfM** — `If-Match` required (`✔`).
 - Prefix `/api/v1` unless stated.
 
-**Implemented so far (Prompt 9):** `/me`, `/me/permissions`, `/me:revoke-sessions`, `/tenant`, legal entities, sites, `/users` (list, deactivate, reactivate, revoke sessions), role assignments, `/roles`. Idempotency-Key enforcement arrives with the `idempotency_key` table (Prompt 10).
+**Implemented so far (Prompts 9–10):** audit events (list, get, export), tenant settings (get, patch retention). From Prompt 9: `/me`, `/me/permissions`, `/me:revoke-sessions`, `/tenant`, legal entities, sites, `/users` (list, deactivate, reactivate, revoke sessions), role assignments, `/roles`. Idempotency-Key enforcement arrives with the `idempotency_key` table (Prompt 10).
 
 No endpoint writes balances, ledger rows, approval outcomes or statuses directly; every write goes through a domain command.
 
@@ -23,7 +23,8 @@ No endpoint writes balances, ledger rows, approval outcomes or statuses directly
 | GET | `/me/permissions` | R | (authenticated) | own | — | | MVP | Effective permission × scope list for UI gating (UI gating is convenience; server still checks) |
 | POST | `/me:revoke-sessions` | W | (authenticated) | own | — | | MVP | "Sign out everywhere": tokens issued before now stop working (added in Prompt 9) |
 | GET | `/tenant` | R | `tenant:read` | T | — | | MVP | Tenant profile and non-secret settings |
-| PATCH | `/tenant/settings` | W | `tenant:configure` | T | opt | ✔ | MVP | FR-TEN-07 settings |
+| GET | `/tenant/settings` | R | `tenant:read` | T | — | | MVP | Settings with ETag (added in Prompt 10) |
+| PATCH | `/tenant/settings` | W | `tenant:configure` | T | opt | ✔ | MVP | FR-TEN-07 settings; Prompt 10 implements `audit_retention_days` |
 | GET/POST | `/legal-entities` | R/W | `org:read` / `org:manage` | T | opt | | MVP | |
 | GET/PATCH | `/legal-entities/{id}` | R/W | `org:read` / `org:manage` | LE | opt | ✔ | MVP | |
 | POST | `/legal-entities/{id}:archive` | W | `org:manage` | LE | opt | ✔ | MVP | Blocked if active sites |
@@ -41,7 +42,9 @@ No endpoint writes balances, ledger rows, approval outcomes or statuses directly
 | DELETE | `/users/{membership_id}/role-assignments/{id}` | W | `role:assign` | T | req | | MVP | |
 | GET | `/roles` | R | `role:read` | T | — | | MVP | System roles + permissions |
 | GET/POST | `/teams`, PATCH `/teams/{id}`, POST/DELETE `/teams/{id}/members` | R/W | `team:read` / `team:manage` | T | opt | ✔ (PATCH) | MVP | |
-| GET | `/audit-events` | R | `audit:read` | T | — | | MVP | Filters: actor_id, resource_type, resource_id, action, outcome, occurred_at range |
+| GET | `/audit-events` | R | `audit:read` | T | — | | MVP | Filters: actor_id, resource_type, resource_id, action (exact or `prefix.*`), outcome, source, occurred_at range |
+| GET | `/audit-events/{id}` | R | `audit:read` | T | — | | MVP | Added in Prompt 10 |
+| GET | `/audit-events:export` | R | `audit:read` | T | — | | MVP | CSV/NDJSON, ≤ 366 days and 50,000 rows, audited (added in Prompt 10) |
 | GET | `/fx-rates` | R | `fx:read` | T | — | | MVP | |
 | POST | `/fx-rates` | W | `fx:manage` | T | opt | | MVP | New dated rate; rates are never edited, only superseded |
 | GET | `/operations/{id}` | R | (owner of operation) | own | — | | MVP | Long-running operation status |

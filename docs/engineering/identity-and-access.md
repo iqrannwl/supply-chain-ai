@@ -158,12 +158,8 @@ Prompt 9 writes `audit_event` rows in the **same transaction** as the change:
 | `authz.denied` | Any 403 (permission code, resource) |
 | `tenant.provisioned`, `membership.created` | Operator CLI (`source='cli'`, `actor_type='system'`) |
 
-**Not captured yet** (Prompt 10): successful logins (they happen at the IdP), rejected tokens
-(logged to `scai.security` without the token), reads of the audit log, the platform-level audit
-table, and retention or export.
-
-Never stored: tokens, passwords, secrets or request bodies. The IP address is kept only as a
-salted HMAC (`SCAI_AUDIT_IP_SALT`).
+Prompt 10 added rejected sign-ins, audited 404s, the platform audit log, reading, export and
+retention. [audit.md](audit.md) covers the whole audit model, including what isn't captured.
 
 ## 8. Operator commands
 

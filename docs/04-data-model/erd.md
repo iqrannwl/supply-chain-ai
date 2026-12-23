@@ -305,7 +305,8 @@ Each migration ships with its prompt, includes RLS policies and grants for new t
 | M02 | Tenancy core | `tenant`, `tenant_settings`, `organization`, `legal_entity`, `site` | 9 |
 | M03 | Identity & authz | `app_user`, `membership`, `invitation`, `role`, `permission`, `role_permission`, `role_assignment`, `team`, `team_member` | 9 |
 | M04a | Audit event (ahead of M04) | `audit_event` | 9 |
-| M04 | Platform support (rest) | `number_sequence`, `idempotency_key`, `outbox_event`, `inbox_event`, `audit_event`, `platform_audit_event`, `fx_rate` | 10 |
+| M04b | Audit foundation | `platform_audit_event`, retention setting, purge function | 10 |
+| M04c+ | Platform support (rest) | `idempotency_key`, `outbox_event` (Prompt 11); `inbox_event` (first event consumer); `number_sequence` (16); `fx_rate` (18–19). Each lands with the prompt that first uses it (decided at the Prompt 10 review) | 11+ |
 | M05 | Approvals (tables only) | `approval_policy`, `approval_policy_version`, `approval_request`, `approval_step`, `approval_decision` | 10 (schema) → 12 uses simple supplier approval → 20 completes the engine without schema-breaking changes |
 | M06 | Workflow registry | `workflow_definition`, `workflow_run` | 10 |
 | M07 | Catalog | `uom`, `category`, `product`, `product_uom`, `product_barcode` | 11 |
