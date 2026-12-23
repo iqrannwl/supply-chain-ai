@@ -24,7 +24,7 @@ packages/
 infrastructure/docker/ Docker Compose dev environment and app images (docs/engineering/local-environment.md)
 monitoring/            dashboards and alert rules (Prompt 37)
 deployment/            infrastructure as code and deploy config (Prompt 8 / ADR-0008)
-tests/e2e/             cross-app Playwright tests (from Prompt 15)
+tests/e2e/             Playwright browser tests against the Docker stack (from Prompt 11; make test-e2e)
 docs/                  planning documents, ADRs, engineering docs
 ```
 

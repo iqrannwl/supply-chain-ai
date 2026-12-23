@@ -12,6 +12,7 @@ Runs on every pull request, on pushes to `main`, and on release tags `vX.Y.Z`.
 | `typescript` | `pnpm install --frozen-lockfile`; ESLint; Prettier; `tsc`; vitest; Next.js build | `make lint-ts typecheck-ts test-ts build` |
 | `contract` | Regenerates `openapi.json` and the TS client; fails if either differs from the commit | `make api-check` |
 | `integration` | Starts the real Docker services (Postgres + pgvector, Redis, RabbitMQ, MinIO, Temporal) with throwaway credentials; runs the migration checks below; runs integration tests | `make infra-up db-migrate test-integration` |
+| `e2e` | Builds and starts the whole stack with throwaway credentials, seeds the synthetic demo data, installs Playwright's Chromium (version from the lockfile) and runs the browser tests; uploads the Playwright report and traces | `make stack-up db-seed test-e2e` |
 | `security` | Gitleaks over the **full git history**; Trivy over `uv.lock`, `pnpm-lock.yaml` and Dockerfiles (HIGH/CRITICAL with a fix available fail the build); optional GitHub dependency review on PRs | `make scan` |
 | `images` | Builds all five app images and scans each with Trivy. On `main` and release tags only: pushes to GHCR with an SBOM, BuildKit provenance and a **signed GitHub build-provenance attestation** | `make scan-image IMAGE_REF=…` |
 | `ci-ok` | Passes only if every job above passed. **Make this the single required status check** | — |

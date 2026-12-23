@@ -1,0 +1,5 @@
+{
+  "extends": "@scai/config/tsconfig.base.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["**/*.ts"]
+}

@@ -17,3 +17,8 @@ class Permission(StrEnum):
     TEAM_READ = "team:read"
     TEAM_MANAGE = "team:manage"
     AUDIT_READ = "audit:read"
+    # Catalog (M07, Prompt 11)
+    CATALOG_READ = "catalog:read"
+    CATALOG_MANAGE = "catalog:manage"
+    PRODUCT_CREATE = "product:create"
+    PRODUCT_UPDATE = "product:update"

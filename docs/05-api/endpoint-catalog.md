@@ -55,17 +55,18 @@ No endpoint writes balances, ledger rows, approval outcomes or statuses directly
 |---|---|---|---|---|---|---|---|---|
 | GET | `/uoms` | R | `catalog:read` | T | — | | MVP | |
 | POST | `/uoms` | W | `catalog:manage` | T | opt | | MVP | |
-| PATCH | `/uoms/{id}` | W | `catalog:manage` | T | opt | ✔ | MVP | `decimal_places` cannot decrease once used |
-| GET | `/categories` | R | `catalog:read` | T | — | | MVP | `?parent_id=`, tree via `?expand=children` |
+| GET / PATCH | `/uoms/{id}` | R/W | `catalog:read` / `catalog:manage` | T | | ✔ (PATCH) | MVP | `decimal_places` cannot decrease while used |
+| POST | `/uoms/{id}:archive` | W | `catalog:manage` | T | | ✔ | MVP | Blocked while non-archived products use it (added in Prompt 11) |
+| GET | `/categories` | R | `catalog:read` | T | — | | MVP | `?parent_id=`, `?roots_only=`, `?include_archived=`; depth-first (tree) order. `GET /categories/{id}` adds `effective_attribute_schema` (built instead of `expand=children`) |
 | POST / PATCH | `/categories`, `/categories/{id}` | W | `catalog:manage` | T | opt | ✔ (PATCH) | MVP | Attribute schema edits that invalidate products are rejected |
 | POST | `/categories/{id}:archive` | W | `catalog:manage` | T | opt | ✔ | MVP | Blocked if active products |
-| GET | `/products` | R | `catalog:read` | T | — | | MVP | `q`, `category_id`, `status`, `supplier_id`, `barcode`; sort `sku`, `name`, `-updated_at` |
+| GET | `/products` | R | `catalog:read` | T | — | | MVP | `q` (SKU or name contains), `category_id` (includes subcategories), `status` (repeatable; default active+inactive), `barcode` (exact); sort `sku`, `name`, `-updated_at` (keyset cursor). `supplier_id` arrives in Prompt 12 |
 | POST | `/products` | W | `product:create` | T | opt | | MVP | Includes base UOM; alternates via sub-resource |
-| GET | `/products/{id}` | R | `catalog:read` | T | — | | MVP | `?expand=uoms,barcodes,suppliers` |
+| GET | `/products/{id}` | R | `catalog:read` | T | — | | MVP | Always includes `uoms` and `barcodes`; `suppliers` arrive in Prompt 12 |
 | PATCH | `/products/{id}` | W | `product:update` | T | opt | ✔ | MVP | `base_uom` immutable after use (`UOM_FACTOR_LOCKED`) |
 | POST | `/products/{id}:deactivate` / `:activate` / `:archive` | W | `product:update` | T | opt | ✔ | MVP | |
-| GET/POST | `/products/{id}/uoms` | R/W | `catalog:read` / `product:update` | T | opt | | MVP | |
-| PATCH/DELETE | `/products/{id}/uoms/{uom_id}` | W | `product:update` | T | opt | ✔ | MVP | Rejected when locked |
+| GET/POST | `/products/{id}/uoms` | R/W | `catalog:read` / `product:update` | T | | ✔ (POST) | MVP | Unit changes take and bump the **product's** version and return the product |
+| PATCH/DELETE | `/products/{id}/uoms/{uom_id}` | W | `product:update` | T | | ✔ | MVP | `uom_id` is the unit's id. Factor change or removal rejected when locked (`UOM_FACTOR_LOCKED`) |
 | POST/DELETE | `/products/{id}/barcodes[/{barcode_id}]` | W | `product:update` | T | opt | | MVP | |
 | POST | `/products/{id}:convert-quantity` | R | `catalog:read` | T | — | | MVP | Pure calculation (POST for body); returns exact decimal |
 | POST | `/product-imports` | W | `catalog:manage` | T | req | | MVP+ | `202` Operation; `?dry_run=true` |

@@ -1,6 +1,7 @@
 packages:
   - "apps/web"
   - "packages/*"
+  - "tests/e2e"
 
 # Native build scripts are opt-in (supply-chain hygiene). sharp is not needed: images are
 # served unoptimized until a reviewed decision says otherwise.

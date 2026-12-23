@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.supplychain.ai/events/product.created.v1.json",
+  "title": "product.created v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["product_id", "sku", "status"],
+  "properties": {
+    "product_id": { "type": "string", "format": "uuid" },
+    "sku": { "type": "string", "maxLength": 64 },
+    "status": { "enum": ["active", "inactive"] }
+  }
+}

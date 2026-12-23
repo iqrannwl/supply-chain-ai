@@ -69,10 +69,22 @@ ACTIONS: dict[str, AuditAction] = {
         # ---- the audit log itself ----
         _a("audit.exported", C.AUDIT, "audit_event", "Audit log exported", 10),
         _a("audit.purged", C.AUDIT, "audit_event", "Expired audit events deleted by retention", 10),
-        # ---- planned: catalog (11), suppliers (12), warehouses and inventory (13-14) ----
+        # ---- catalog ----
+        _a("catalog.uom_created", C.CATALOG, "uom", "Unit of measure created", 11),
+        _a("catalog.uom_updated", C.CATALOG, "uom", "Unit of measure changed", 11),
+        _a("catalog.uom_archived", C.CATALOG, "uom", "Unit of measure archived", 11),
+        _a("catalog.category_created", C.CATALOG, "category", "Category created", 11),
+        _a("catalog.category_updated", C.CATALOG, "category", "Category changed or moved", 11),
+        _a("catalog.category_archived", C.CATALOG, "category", "Category archived", 11),
         _a("catalog.product_created", C.CATALOG, "product", "Product created", 11),
         _a("catalog.product_updated", C.CATALOG, "product", "Product changed", 11),
-        _a("catalog.product_archived", C.CATALOG, "product", "Product archived", 11),
+        _a("catalog.product_status_changed", C.CATALOG, "product", "Product status changed", 11),
+        _a("catalog.product_uom_added", C.CATALOG, "product", "Unit added to a product", 11),
+        _a("catalog.product_uom_changed", C.CATALOG, "product", "Product unit changed", 11),
+        _a("catalog.product_uom_removed", C.CATALOG, "product", "Unit removed from a product", 11),
+        _a("catalog.barcode_added", C.CATALOG, "product", "Barcode added to a product", 11),
+        _a("catalog.barcode_removed", C.CATALOG, "product", "Barcode removed from a product", 11),
+        # ---- planned: suppliers (12), warehouses and inventory (13-14) ----
         _a("supplier.created", C.SUPPLIER, "supplier", "Supplier created", 12),
         _a("supplier.updated", C.SUPPLIER, "supplier", "Supplier changed", 12),
         _a("supplier.status_changed", C.SUPPLIER, "supplier", "Supplier onboarding status", 12),

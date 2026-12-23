@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.supplychain.ai/events/product.status_changed.v1.json",
+  "title": "product.status_changed v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["product_id", "sku", "status", "previous_status"],
+  "properties": {
+    "product_id": { "type": "string", "format": "uuid" },
+    "sku": { "type": "string", "maxLength": 64 },
+    "status": { "enum": ["active", "inactive", "archived"] },
+    "previous_status": { "enum": ["active", "inactive"] }
+  }
+}

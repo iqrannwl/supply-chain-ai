@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from scai import __version__
 from scai.audit.router import router as audit_router
+from scai.catalog.router import router as catalog_router
 from scai.config import ApiSettings
 from scai.identity.router import router as identity_router
 from scai.platform import database, health
@@ -71,4 +72,5 @@ def create_app(
     app.include_router(identity_router)
     app.include_router(tenancy_router)
     app.include_router(audit_router)
+    app.include_router(catalog_router)
     return app

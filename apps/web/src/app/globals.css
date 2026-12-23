@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Shared components live in a workspace package; include them in class scanning. */
+@source "../../../../packages/ui/src";
 
 /* Design tokens are defined with the design system in Prompt 15. */
 :root {

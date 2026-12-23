@@ -1,4 +1,7 @@
 {
   "extends": "@scai/config/tsconfig.base.json",
-  "include": ["src"]
+  "include": ["src"],
+  "compilerOptions": {
+    "jsx": "react-jsx"
+  }
 }

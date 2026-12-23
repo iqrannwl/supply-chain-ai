@@ -218,6 +218,191 @@ def _ensure_org_unit(
     return unit_id
 
 
+# Synthetic demo catalog (industrial / MRO wholesale). Codes and SKUs are invented.
+DEMO_UOMS = [
+    ("EA", "Each", 0),
+    ("CS", "Case", 0),
+    ("BX", "Box", 0),
+    ("KG", "Kilogram", 3),
+    ("M", "Metre", 2),
+    ("L", "Litre", 3),
+]
+DEMO_CATEGORIES: list[tuple[str, str | None, str, list[dict[str, Any]]]] = [
+    (
+        "BEARINGS",
+        None,
+        "Bearings",
+        [
+            {
+                "key": "material",
+                "label": "Material",
+                "type": "enum",
+                "required": False,
+                "options": ["chrome steel", "stainless", "ceramic"],
+            }
+        ],
+    ),
+    (
+        "BALL-BEARINGS",
+        "BEARINGS",
+        "Ball bearings",
+        [
+            {"key": "bore_mm", "label": "Bore (mm)", "type": "number", "required": True},
+            {"key": "sealed", "label": "Sealed", "type": "boolean", "required": False},
+        ],
+    ),
+    (
+        "FASTENERS",
+        None,
+        "Fasteners",
+        [
+            {"key": "thread", "label": "Thread", "type": "text", "required": True},
+            {
+                "key": "finish",
+                "label": "Finish",
+                "type": "enum",
+                "required": False,
+                "options": ["zinc", "plain", "stainless"],
+            },
+        ],
+    ),
+    ("SAFETY", None, "Safety equipment", []),
+    (
+        "GLOVES",
+        "SAFETY",
+        "Gloves",
+        [
+            {
+                "key": "size",
+                "label": "Size",
+                "type": "enum",
+                "required": True,
+                "options": ["S", "M", "L", "XL"],
+            }
+        ],
+    ),
+    (
+        "LUBRICANTS",
+        None,
+        "Lubricants",
+        [{"key": "viscosity", "label": "Viscosity grade", "type": "text", "required": False}],
+    ),
+]
+# (sku, name, category, base unit, attributes, cost, [(alternate unit, factor)])
+DEMO_PRODUCTS: list[tuple[str, str, str, str, dict[str, Any], str, list[tuple[str, str]]]] = [
+    *[
+        (
+            f"BRG-62{n:02d}",
+            f"Deep groove ball bearing 62{n:02d}",
+            "BALL-BEARINGS",
+            "EA",
+            {"bore_mm": str(bore), "sealed": n % 2 == 0, "material": "chrome steel"},
+            f"{2.1 + n * 0.35:.2f}",
+            [("BX", "10"), ("CS", "100")],
+        )
+        for n, bore in ((0, 10), (1, 12), (2, 15), (3, 17), (4, 20), (5, 25))
+    ],
+    *[
+        (
+            f"FST-M{d}-{length}",
+            f"Hex bolt M{d} x {length} mm",
+            "FASTENERS",
+            "EA",
+            {"thread": f"M{d}", "finish": "zinc"},
+            f"{0.04 * d + length / 1000:.4f}",
+            [("BX", "100"), ("CS", "1000")],
+        )
+        for d, length in ((6, 20), (8, 30), (10, 40), (12, 50))
+    ],
+    *[
+        (
+            f"GLV-NIT-{size}",
+            f"Nitrile work gloves, size {size}",
+            "GLOVES",
+            "EA",
+            {"size": size},
+            "0.85",
+            [("BX", "50"), ("CS", "500")],
+        )
+        for size in ("S", "M", "L", "XL")
+    ],
+    ("LUB-GR-EP2", "EP2 lithium grease", "LUBRICANTS", "KG", {"viscosity": "NLGI 2"}, "6.40", []),
+    (
+        "LUB-OIL-68",
+        "Hydraulic oil ISO VG 68",
+        "LUBRICANTS",
+        "L",
+        {"viscosity": "ISO VG 68"},
+        "3.10",
+        [],
+    ),
+    ("SAF-TAPE-50", "Floor marking tape, 50 mm", "SAFETY", "M", {}, "0.42", [("CS", "33")]),
+    ("SAF-EYE-01", "Safety glasses, clear", "SAFETY", "EA", {}, "2.75", [("BX", "12")]),
+    ("SAF-EAR-01", "Foam ear plugs (pair)", "SAFETY", "EA", {}, "0.09", [("BX", "200")]),
+]
+
+
+def seed_catalog(conn: psycopg.Connection[Any], tenant_id: uuid.UUID) -> None:
+    """Idempotent: existing codes and SKUs are left as they are."""
+    unit = {
+        code: _ensure_org_unit(
+            conn, tenant_id, "uom", {"code": code, "name": name, "decimal_places": places}
+        )
+        for code, name, places in DEMO_UOMS
+    }
+    cats: dict[str, tuple[uuid.UUID, str, int]] = {}
+    for code, parent, name, schema in DEMO_CATEGORIES:
+        row = conn.execute(
+            "SELECT id, path, depth FROM category WHERE tenant_id = %s AND lower(code) = lower(%s)",
+            (tenant_id, code),
+        ).fetchone()
+        if row is None:
+            cat_id = uuid7()
+            parent_id, parent_path, parent_depth = cats[parent] if parent else (None, "/", -1)
+            path, depth = f"{parent_path}{cat_id}/", parent_depth + 1
+            conn.execute(
+                "INSERT INTO category (id, tenant_id, parent_id, code, name, path, depth,"
+                " attribute_schema) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+                (cat_id, tenant_id, parent_id, code, name, path, depth, json.dumps(schema)),
+            )
+            row = (cat_id, path, depth)
+        cats[code] = (uuid.UUID(str(row[0])), str(row[1]), int(row[2]))
+    for sku, name, cat, base, attributes, cost, alternates in DEMO_PRODUCTS:
+        exists = conn.execute(
+            "SELECT 1 FROM product WHERE tenant_id = %s AND lower(sku) = lower(%s)",
+            (tenant_id, sku),
+        ).fetchone()
+        if exists:
+            continue
+        product_id = uuid7()
+        conn.execute(
+            "INSERT INTO product (id, tenant_id, sku, name, category_id, base_uom_id, attributes,"
+            " standard_cost, standard_cost_currency)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'USD')",
+            (
+                product_id,
+                tenant_id,
+                sku,
+                name,
+                cats[cat][0],
+                unit[base],
+                json.dumps(attributes),
+                cost,
+            ),
+        )
+        for code, factor, is_base in [(base, "1", True), *((c, f, False) for c, f in alternates)]:
+            conn.execute(
+                "INSERT INTO product_uom (id, tenant_id, product_id, uom_id, factor_to_base,"
+                " is_base) VALUES (%s, %s, %s, %s, %s, %s)",
+                (uuid7(), tenant_id, product_id, unit[code], factor, is_base),
+            )
+        conn.execute(
+            "INSERT INTO product_barcode (id, tenant_id, product_id, barcode, barcode_type)"
+            " VALUES (%s, %s, %s, %s, 'internal')",
+            (uuid7(), tenant_id, product_id, f"ACME-{sku}"),
+        )
+
+
 # Synthetic demo data (CLAUDE.md rule 12). Subjects match infrastructure/docker/keycloak/realm.
 DEV_TENANTS: list[dict[str, Any]] = [
     {
@@ -253,7 +438,14 @@ DEV_TENANTS: list[dict[str, Any]] = [
                 "Ava Auditor",
                 (("auditor", "tenant", None),),
             ),
+            Member(
+                "6f1d3c3e-0d6a-4c7b-9d43-1a0000000005",
+                "catalog@acme.example",
+                "Cal Catalog",
+                (("catalog_manager", "tenant", None),),
+            ),
         ],
+        "catalog": "acme",
     },
     {
         "slug": "globex",
@@ -302,6 +494,8 @@ def seed_dev(conn: psycopg.Connection[Any], issuer: str) -> None:
             )
         for member in spec["members"]:
             add_member(conn, tenant_id, issuer, member)
+        if spec.get("catalog"):
+            seed_catalog(conn, tenant_id)
         print(f"{'created' if created else 'exists '} tenant {spec['slug']} ({tenant_id})")  # noqa: T201
 
 

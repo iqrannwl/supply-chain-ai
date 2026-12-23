@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.supplychain.ai/events/product.updated.v1.json",
+  "title": "product.updated v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["product_id", "sku", "status", "changed_fields"],
+  "properties": {
+    "product_id": { "type": "string", "format": "uuid" },
+    "sku": { "type": "string", "maxLength": 64 },
+    "status": { "enum": ["active", "inactive", "archived"] },
+    "changed_fields": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+  }
+}

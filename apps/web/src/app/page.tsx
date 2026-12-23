@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -74,6 +75,14 @@ async function Account() {
             </li>
           ))}
         </ul>
+      </div>
+      <div>
+        <Link
+          href="/catalog/products"
+          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
+        >
+          Open the product catalog
+        </Link>
       </div>
       <SignOut />
     </div>

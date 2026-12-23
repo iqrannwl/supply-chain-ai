@@ -45,7 +45,7 @@ dev-document-worker: ## Run the document worker (health on :8092)
 COMPOSE := docker compose -f infrastructure/docker/compose.yaml --env-file .env
 
 .PHONY: infra-up infra-down infra-ps infra-logs infra-health infra-reset db-migrate db-psql \
-	db-seed env-update keycloak-reset stack-up stack-down test-integration
+	db-seed env-update keycloak-reset stack-up stack-down test-integration test-e2e
 env-update: .env ## Append settings added to .env.example since your .env was created
 	python3 infrastructure/docker/scripts/make_env.py --add-missing
 
@@ -100,6 +100,9 @@ stack-down: ## Stop the containerised apps and infrastructure (data kept)
 
 test-integration: .env ## Integration tests against the local infrastructure (needs make infra-up db-migrate)
 	$(UV) run --env-file .env pytest -m integration
+
+test-e2e: .env ## Browser tests against the running stack (needs make stack-up db-seed)
+	python3 tests/e2e/run.py
 
 ## ---------- security scans (same commands as CI; scanners run as pinned containers) ----------
 TRIVY_IMAGE := ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36

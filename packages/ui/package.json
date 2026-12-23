@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Shared UI components (shadcn/ui-based design system is added in Prompt 15).",
+  "description": "Shared UI components in the shadcn/ui style (Tailwind + class-variance-authority). The full design system and tokens arrive in Prompt 15.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -11,11 +11,17 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "class-variance-authority": "^0.7.1",
     "clsx": "^2",
     "tailwind-merge": "^3"
   },
   "devDependencies": {
     "@scai/config": "workspace:*",
+    "@types/react": "^19.3.4",
+    "react": "19.3.1",
     "typescript": "^5"
+  },
+  "peerDependencies": {
+    "react": "^19"
   }
 }

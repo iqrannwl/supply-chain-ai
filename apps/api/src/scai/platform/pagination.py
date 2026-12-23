@@ -41,3 +41,23 @@ def decode_cursor(cursor: str | None) -> uuid.UUID | None:
 
 def page_info(ids: list[uuid.UUID], limit: int, *, has_more: bool) -> PageInfo:
     return PageInfo(next_cursor=encode_cursor(ids[-1]) if has_more and ids else None, limit=limit)
+
+
+def encode_keyset(sort_value: str | None, last_id: uuid.UUID) -> str:
+    """Cursor for lists sorted by a column other than id: the last row's sort value and id."""
+    raw = json.dumps({"k": sort_value, "after": str(last_id)}, separators=(",", ":")).encode()
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
+def decode_keyset(cursor: str | None) -> tuple[str | None, uuid.UUID] | None:
+    if cursor is None:
+        return None
+    try:
+        raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
+        data = json.loads(raw)
+        key = data["k"]
+        if key is not None and not isinstance(key, str):
+            raise TypeError
+        return key, uuid.UUID(data["after"])
+    except (binascii.Error, ValueError, KeyError, TypeError):
+        raise ApiError(400, ErrorCode.INVALID_CURSOR, "Invalid cursor") from None

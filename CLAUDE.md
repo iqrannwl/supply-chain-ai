@@ -74,8 +74,9 @@ Requirements linked · follows architecture/module ownership · input validation
 | 2 | 6 Monorepo bootstrap | Done (awaiting review) | [README](README.md), [repository.md](docs/engineering/repository.md) |
 | 2 | 7 Docker local environment | Done (awaiting review) | [local-environment.md](docs/engineering/local-environment.md), migration M01 |
 | 2 | 8 CI/CD and quality gates | Done (awaiting review; deploy target not implemented) | [ci-cd.md](docs/engineering/ci-cd.md), [.github/workflows](.github/workflows) |
-| 2 | 9 Auth, tenant context, RBAC/ABAC | Done (awaiting review; production IdP open) | [identity-and-access.md](docs/engineering/identity-and-access.md), migrations M02, M03, M04a |
-| 2 | 10 Audit and security events | Done (awaiting review) | [audit.md](docs/engineering/audit.md), migration M04b |
-| 2+ | 11–54 | Not started | — |
+| 3 | 9 Auth, tenant context, RBAC/ABAC | Done (awaiting review; production IdP open) | [identity-and-access.md](docs/engineering/identity-and-access.md), migrations M02, M03, M04a |
+| 3 | 10 Audit and security events | Done (awaiting review) | [audit.md](docs/engineering/audit.md), migration M04b |
+| 4 | 11 Product and SKU catalog | Done (awaiting review) | [catalog.md](docs/engineering/catalog.md), migration M07 |
+| 4+ | 12–54 | Not started | — |
 
 Update this table as stages pass their review gate.

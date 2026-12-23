@@ -83,4 +83,5 @@ def auth(tokens: TokenFactory, t: Tenant, member: str, **kw: Any) -> dict[str, s
 
 def _sql(url: str, query: str, *params: Any) -> list[tuple[Any, ...]]:
     with psycopg.connect(_libpq(url)) as conn:
-        return conn.execute(query, params).fetchall()  # type: ignore[arg-type]
+        cur = conn.execute(query, params)  # type: ignore[arg-type]
+        return cur.fetchall() if cur.description is not None else []

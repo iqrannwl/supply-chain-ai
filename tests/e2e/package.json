@@ -1,0 +1,17 @@
+{
+  "name": "@scai/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests (Playwright) against the running Docker stack.",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@scai/config": "workspace:*",
+    "@types/node": "^24",
+    "typescript": "^5"
+  }
+}

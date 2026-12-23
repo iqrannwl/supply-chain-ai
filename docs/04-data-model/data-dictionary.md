@@ -154,6 +154,7 @@ Per-tenant document numbering. **Owner** shared · I · mutable.
 UQ (tenant_id, doc_type, period).
 
 ### idempotency_key
+> Built in M07 (Prompt 11), `scai.platform.idempotency`. Also has `id`, `tenant_id`, `created_at`; RLS by tenant.
 **Owner** shared · C (stores responses) · mutable · purge after `expires_at`.
 | Column | Type | Notes |
 |---|---|---|
@@ -166,6 +167,7 @@ UQ (tenant_id, doc_type, period).
 | expires_at | timestamptz | created + 24 h |
 
 ### outbox_event
+> Built in M07 (Prompt 11), `scai.platform.outbox`. Also has `id`, `tenant_id`, `occurred_at`; RLS by tenant; `scai_app` may only INSERT. The relay (the only writer of `published_at`) arrives with the first consumer.
 **Owner** shared · C · append-only (relay sets `published_at` through a narrow function — the only allowed update) · purge 30 days after publish.
 | Column | Type | Notes |
 |---|---|---|
@@ -218,6 +220,8 @@ UQ (tenant_id, from_currency, to_currency, valid_on). Lookup = latest `valid_on 
 ---
 
 ## C. Catalog
+
+> Built in migration M07 (Prompt 11); rules and enforcement: [catalog.md](../engineering/catalog.md). `product.embedding` is deferred to Prompt 21. `uom.status` and `category.status` are `active | archived`.
 
 ### uom
 | Column | Type | Notes |

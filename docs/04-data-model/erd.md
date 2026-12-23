@@ -306,10 +306,10 @@ Each migration ships with its prompt, includes RLS policies and grants for new t
 | M03 | Identity & authz | `app_user`, `membership`, `invitation`, `role`, `permission`, `role_permission`, `role_assignment`, `team`, `team_member` | 9 |
 | M04a | Audit event (ahead of M04) | `audit_event` | 9 |
 | M04b | Audit foundation | `platform_audit_event`, retention setting, purge function | 10 |
-| M04c+ | Platform support (rest) | `idempotency_key`, `outbox_event` (Prompt 11); `inbox_event` (first event consumer); `number_sequence` (16); `fx_rate` (18–19). Each lands with the prompt that first uses it (decided at the Prompt 10 review) | 11+ |
+| M04c+ | Platform support (rest) | `idempotency_key`, `outbox_event` — **built in M07** (Prompt 11); `inbox_event` (first event consumer); `number_sequence` (16); `fx_rate` (18–19). Each lands with the prompt that first uses it (decided at the Prompt 10 review) | 11+ |
 | M05 | Approvals (tables only) | `approval_policy`, `approval_policy_version`, `approval_request`, `approval_step`, `approval_decision` | 10 (schema) → 12 uses simple supplier approval → 20 completes the engine without schema-breaking changes |
 | M06 | Workflow registry | `workflow_definition`, `workflow_run` | 10 |
-| M07 | Catalog | `uom`, `category`, `product`, `product_uom`, `product_barcode` | 11 |
+| M07 | Catalog (built: migration `0006`) | `uom`, `category`, `product`, `product_uom`, `product_barcode`; plus `idempotency_key`, `outbox_event` and the catalog permissions. `embedding` deferred to Prompt 21 | 11 |
 | M08 | Suppliers | `supplier`, `supplier_contact`, `supplier_address`, `supplier_category`, `supplier_product`, `supplier_user_link` | 12 |
 | M09 | Warehouses | `warehouse`, `location` (warehouse→default/transit location FKs `DEFERRABLE INITIALLY DEFERRED`) | 13 |
 | M10 | Inventory | `stock_movement`, `stock_ledger`, `stock_balance`, `stock_reservation`, `stock_transfer`, `stock_transfer_line`, `stock_adjustment`, `replenishment_param`, `reconciliation_run`, `reconciliation_mismatch` | 14 |
