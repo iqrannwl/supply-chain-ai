@@ -78,6 +78,7 @@ Requirements linked · follows architecture/module ownership · input validation
 | 3 | 10 Audit and security events | Done (awaiting review) | [audit.md](docs/engineering/audit.md), migration M04b |
 | 4 | 11 Product and SKU catalog | Done (awaiting review) | [catalog.md](docs/engineering/catalog.md), migration M07 |
 | 4 | 12 Supplier management and onboarding | Done (awaiting review) | [suppliers.md](docs/engineering/suppliers.md), migration M08 |
-| 4+ | 13–54 | Not started | — |
+| 4 | 13 Warehouses and locations | Done (awaiting review) | [warehouses.md](docs/engineering/warehouses.md), migration M09 |
+| 4+ | 14–54 | Not started | — |
 
 Update this table as stages pass their review gate.

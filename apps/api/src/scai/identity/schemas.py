@@ -92,6 +92,16 @@ class RoleAssignmentList(BaseModel):
     data: list[RoleAssignmentOut]
 
 
+class AccessEntry(RoleAssignmentOut):
+    email: str
+    display_name: str
+    member_status: Literal["invited", "active", "deactivated"]
+
+
+class AccessList(BaseModel):
+    data: list[AccessEntry]
+
+
 class RoleOut(BaseModel):
     code: str
     name: str

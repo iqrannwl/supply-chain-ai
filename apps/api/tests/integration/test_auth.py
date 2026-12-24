@@ -78,6 +78,7 @@ def test_me(api: TestClient, tokens: TokenFactory, world: World) -> None:
         "supplier:create",
         "supplier:update",
         "supplier:manage_status",
+        "warehouse:read",
     }
 
 

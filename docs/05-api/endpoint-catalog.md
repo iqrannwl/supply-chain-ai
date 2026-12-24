@@ -99,16 +99,21 @@ As built in Prompt 12 ([suppliers.md](../engineering/suppliers.md)). Contacts, a
 
 ## 4. Warehouses and locations
 
+Built in Prompt 13 ([warehouses.md](../engineering/warehouses.md)). Status commands take `If-Match`, which already makes a retry safe, so they are not idempotency-keyed (changed from "req" at implementation, like suppliers and products).
+
 | Method | Path | A | Permission | Scope | Idem | IfM | Rel | Notes |
 |---|---|---|---|---|---|---|---|---|
-| GET | `/warehouses` | R | `warehouse:read` | WH | — | | MVP | Only in-scope warehouses listed |
-| POST | `/warehouses` | W | `warehouse:manage` | S | opt | | MVP | Creates default receiving, quarantine and transit locations |
-| GET/PATCH | `/warehouses/{id}` | R/W | `warehouse:read` / `warehouse:manage` | WH | opt | ✔ | MVP | |
-| POST | `/warehouses/{id}:deactivate` / `:archive` | W | `warehouse:manage` | WH | req | ✔ | MVP | Blocked with stock |
-| GET | `/warehouses/{id}/locations` | R | `warehouse:read` | WH | — | | MVP | `parent_id`, `level`, `q`, `is_active` |
-| POST | `/warehouses/{id}/locations` | W | `location:manage` | WH | opt | | MVP | |
-| PATCH | `/warehouses/{id}/locations/{loc_id}` | W | `location:manage` | WH | opt | ✔ | MVP | Code change blocked once referenced |
-| POST | `/warehouses/{id}/locations/{loc_id}:deactivate` | W | `location:manage` | WH | req | ✔ | MVP | Requires zero balance (`LOCATION_HAS_STOCK`) |
+| GET | `/warehouses` | R | `warehouse:read` | WH | — | | MVP | Only in-scope warehouses; `q`, `status` (default active + inactive), `site_id`; sorted by code |
+| POST | `/warehouses` | W | `warehouse:manage` | S | opt | | MVP | Creates default receiving, quarantine and transit locations; code never changes |
+| GET/PATCH | `/warehouses/{id}` | R/W | `warehouse:read` / `warehouse:manage` | WH | | ✔ | MVP | PATCH: name, timezone |
+| POST | `/warehouses/{id}:deactivate` / `:reactivate` / `:archive` | W | `warehouse:manage` | WH | | ✔ | MVP | Deactivate and archive blocked with stock (`WAREHOUSE_HAS_STOCK`) |
+| GET | `/warehouses/{id}/locations` | R | `warehouse:read` | WH | — | | MVP | `parent_id`, `top_level`, `level`, `q` (path or name), `is_active`; sorted by path |
+| POST | `/warehouses/{id}/locations` | W | `location:manage` | WH | opt | | MVP | Parent ranks above child |
+| POST | `/warehouses/{id}/locations:bulk-create` | W | `location:manage` | WH | opt | | MVP | Up to 200 numbered locations, all or nothing (added in Prompt 13) |
+| GET/PATCH | `/warehouses/{id}/locations/{loc_id}` | R/W | `warehouse:read` / `location:manage` | WH | | ✔ | MVP | Code or parent change blocked once used (`LOCATION_REFERENCED`); paths below are recomputed |
+| POST | `/warehouses/{id}/locations/{loc_id}:deactivate` / `:reactivate` | W | `location:manage` | WH | | ✔ | MVP | Deactivate requires zero balance (`LOCATION_HAS_STOCK`) and inactive children |
+| DELETE | `/warehouses/{id}/locations/{loc_id}` | W | `location:manage` | WH | | ✔ | MVP | Only never-used, childless, non-system locations (added in Prompt 13) |
+| GET | `/warehouses/{id}/access` | R | `user:read` | WH | — | | MVP | Internal role assignments that reach the warehouse (added in Prompt 13; identity module) |
 
 ## 5. Inventory
 

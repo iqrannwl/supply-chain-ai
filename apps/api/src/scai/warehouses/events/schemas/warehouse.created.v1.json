@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.supplychain.ai/events/warehouse.created.v1.json",
+  "title": "warehouse.created v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["warehouse_id", "code", "site_id", "status"],
+  "properties": {
+    "warehouse_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "code": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "site_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "enum": ["active", "inactive", "archived"]
+    }
+  }
+}

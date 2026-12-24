@@ -1079,6 +1079,243 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/warehouses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Warehouses
+         * @description Only warehouses inside the caller's ``warehouse:read`` scopes; sorted by code.
+         */
+        get: operations["list_warehouses_api_v1_warehouses_get"];
+        put?: never;
+        /**
+         * Create Warehouse
+         * @description Create a warehouse with its receiving, quarantine and transit system locations.
+         */
+        post: operations["create_warehouse_api_v1_warehouses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{warehouse_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Warehouse */
+        get: operations["get_warehouse_api_v1_warehouses__warehouse_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Warehouse
+         * @description Name and timezone. The code and site never change.
+         */
+        patch: operations["update_warehouse_api_v1_warehouses__warehouse_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/warehouses/{warehouse_id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Warehouse Access
+         * @description Who reaches this warehouse: tenant-wide role assignments and those on its legal entity,
+         *     site or the warehouse itself. Grant a warehouse-only role with ``POST
+         *     /users/{membership_id}/role-assignments`` and ``scope_type: warehouse``.
+         */
+        get: operations["warehouse_access_api_v1_warehouses__warehouse_id__access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{warehouse_id}/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Locations
+         * @description Sorted by full path code.
+         */
+        get: operations["list_locations_api_v1_warehouses__warehouse_id__locations_get"];
+        put?: never;
+        /**
+         * Create Location
+         * @description A parent must rank above its child: zone > aisle > rack > bin (levels may be skipped).
+         */
+        post: operations["create_location_api_v1_warehouses__warehouse_id__locations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{warehouse_id}/locations/{location_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Location */
+        get: operations["get_location_api_v1_warehouses__warehouse_id__locations__location_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Location
+         * @description Only a location inventory never used, with no children and not a system location.
+         */
+        delete: operations["delete_location_api_v1_warehouses__warehouse_id__locations__location_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Location
+         * @description Renaming or moving recomputes the path codes of everything below. Refused with
+         *     ``LOCATION_REFERENCED`` once inventory has used the location or one below it.
+         */
+        patch: operations["update_location_api_v1_warehouses__warehouse_id__locations__location_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/warehouses/{warehouse_id}/locations/{location_id}:deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deactivate Location
+         * @description Needs every child inactive and a zero balance (``LOCATION_HAS_STOCK``).
+         */
+        post: operations["deactivate_location_api_v1_warehouses__warehouse_id__locations__location_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{warehouse_id}/locations/{location_id}:reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate Location
+         * @description Needs an active parent.
+         */
+        post: operations["reactivate_location_api_v1_warehouses__warehouse_id__locations__location_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{warehouse_id}/locations:bulk-create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Create Locations
+         * @description Up to 200 numbered locations under one parent, all or nothing.
+         */
+        post: operations["bulk_create_locations_api_v1_warehouses__warehouse_id__locations_bulk_create_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{warehouse_id}:archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive Warehouse
+         * @description Active or inactive → archived (final, read-only). Blocked while it holds stock.
+         */
+        post: operations["archive_warehouse_api_v1_warehouses__warehouse_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{warehouse_id}:deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deactivate Warehouse
+         * @description Active → inactive: no new stock transactions. Blocked while it holds stock.
+         */
+        post: operations["deactivate_warehouse_api_v1_warehouses__warehouse_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{warehouse_id}:reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate Warehouse
+         * @description Inactive → active.
+         */
+        post: operations["reactivate_warehouse_api_v1_warehouses__warehouse_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -1207,6 +1444,41 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessEntry */
+        AccessEntry: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Member Status
+             * @enum {string}
+             */
+            member_status: "invited" | "active" | "deactivated";
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Role */
+            role: string;
+            scope: components["schemas"]["ScopeOut"];
+        };
+        /** AccessList */
+        AccessList: {
+            /** Data */
+            data: components["schemas"]["AccessEntry"][];
+        };
         /** AddressCreate */
         AddressCreate: {
             /** City */
@@ -1780,6 +2052,173 @@ export interface components {
             service: string;
             /** Status */
             status: string;
+        };
+        /**
+         * LocationBulkCreate
+         * @description Creates ``prefix + number`` for every number from ``start`` to ``end``, zero-padded to
+         *     ``width`` digits: prefix ``B``, 1..40, width 2 gives B01..B40. All or nothing.
+         */
+        LocationBulkCreate: {
+            /**
+             * Attributes
+             * @description Up to 30 key/value pairs; values are text, integer or bool
+             */
+            attributes?: {
+                [key: string]: boolean | number | string;
+            };
+            /** End */
+            end: number;
+            /** Is Stockable */
+            is_stockable?: boolean | null;
+            /**
+             * Level
+             * @default bin
+             * @enum {string}
+             */
+            level: "zone" | "aisle" | "rack" | "bin";
+            /** Parent Id */
+            parent_id?: string | null;
+            /**
+             * Prefix
+             * @default
+             */
+            prefix: string;
+            /** Start */
+            start: number;
+            /**
+             * Width
+             * @default 2
+             */
+            width: number;
+        };
+        /** LocationBulkResult */
+        LocationBulkResult: {
+            /** Data */
+            data: components["schemas"]["LocationOut"][];
+        };
+        /** LocationCreate */
+        LocationCreate: {
+            /**
+             * Attributes
+             * @description Up to 30 key/value pairs; values are text, integer or bool
+             */
+            attributes?: {
+                [key: string]: boolean | number | string;
+            };
+            /**
+             * Code
+             * @description Unique among the parent's children
+             */
+            code: string;
+            /**
+             * Is Stockable
+             * @description Whether stock may be posted here; defaults to true for bins
+             */
+            is_stockable?: boolean | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "zone" | "aisle" | "rack" | "bin";
+            /** Name */
+            name?: string | null;
+            /**
+             * Parent Id
+             * @description Omit for a top-level location
+             */
+            parent_id?: string | null;
+        };
+        /** LocationOut */
+        LocationOut: {
+            /** Attributes */
+            attributes: {
+                [key: string]: boolean | number | string;
+            };
+            /** Child Count */
+            child_count: number;
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Full Path Code */
+            full_path_code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Is Stockable */
+            is_stockable: boolean;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "zone" | "aisle" | "rack" | "bin";
+            /** Name */
+            name: string | null;
+            /** Parent Id */
+            parent_id: string | null;
+            /**
+             * Referenced At
+             * @description When inventory first used this location; it can no longer be deleted, renamed or moved
+             */
+            referenced_at: string | null;
+            /** System Type */
+            system_type: ("receiving" | "quarantine" | "transit") | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+        };
+        /** LocationPage */
+        LocationPage: {
+            /** Data */
+            data: components["schemas"]["LocationOut"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /** LocationRef */
+        LocationRef: {
+            /** Code */
+            code: string;
+            /** Full Path Code */
+            full_path_code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
+         * LocationUpdate
+         * @description ``code`` and ``parent_id`` (send null to move to the top level) can change only while
+         *     no inventory has used the location or anything below it.
+         */
+        LocationUpdate: {
+            /** Attributes */
+            attributes?: {
+                [key: string]: boolean | number | string;
+            } | null;
+            /** Code */
+            code?: string | null;
+            /** Is Stockable */
+            is_stockable?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
         };
         /** MeOut */
         MeOut: {
@@ -2711,6 +3150,79 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** WarehouseCreate */
+        WarehouseCreate: {
+            /**
+             * Code
+             * @description Unique in the tenant; cannot change later
+             */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Site Id
+             * Format: uuid
+             */
+            site_id: string;
+            /**
+             * Timezone
+             * @description Defaults to the site's timezone
+             */
+            timezone?: string | null;
+        };
+        /** WarehouseOut */
+        WarehouseOut: {
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            default_quarantine_location: components["schemas"]["LocationRef"] | null;
+            default_receiving_location: components["schemas"]["LocationRef"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Legal Entity Id
+             * Format: uuid
+             */
+            legal_entity_id: string;
+            /** Name */
+            name: string;
+            site: components["schemas"]["Ref"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "inactive" | "archived";
+            /** Timezone */
+            timezone: string;
+            transit_location: components["schemas"]["LocationRef"] | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** WarehousePage */
+        WarehousePage: {
+            /** Data */
+            data: components["schemas"]["WarehouseOut"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /** WarehouseUpdate */
+        WarehouseUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Timezone */
+            timezone?: string | null;
         };
     };
     responses: never;
@@ -5328,6 +5840,586 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_warehouses_api_v1_warehouses_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                /** @description Code or name contains */
+                q?: string | null;
+                /** @description Default: active and inactive */
+                status?: ("active" | "inactive" | "archived")[] | null;
+                site_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehousePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_warehouse_api_v1_warehouses_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key (≤ 128 printable characters); retries replay the result */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseOut"];
+                };
+            };
+            /** @description DUPLICATE_CODE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_warehouse_api_v1_warehouses__warehouse_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warehouse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_warehouse_api_v1_warehouses__warehouse_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                warehouse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    warehouse_access_api_v1_warehouses__warehouse_id__access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warehouse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_locations_api_v1_warehouses__warehouse_id__locations_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                /** @description Children of this location */
+                parent_id?: string | null;
+                /** @description Only locations without a parent */
+                top_level?: boolean;
+                level?: ("zone" | "aisle" | "rack" | "bin")[] | null;
+                /** @description Path code or name contains */
+                q?: string | null;
+                is_active?: boolean | null;
+            };
+            header?: never;
+            path: {
+                warehouse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_location_api_v1_warehouses__warehouse_id__locations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key (≤ 128 printable characters); retries replay the result */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                warehouse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description DUPLICATE_CODE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_location_api_v1_warehouses__warehouse_id__locations__location_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warehouse_id: string;
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_location_api_v1_warehouses__warehouse_id__locations__location_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                warehouse_id: string;
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_location_api_v1_warehouses__warehouse_id__locations__location_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                warehouse_id: string;
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_location_api_v1_warehouses__warehouse_id__locations__location_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                warehouse_id: string;
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reactivate_location_api_v1_warehouses__warehouse_id__locations__location_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                warehouse_id: string;
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_create_locations_api_v1_warehouses__warehouse_id__locations_bulk_create_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key (≤ 128 printable characters); retries replay the result */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                warehouse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationBulkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationBulkResult"];
+                };
+            };
+            /** @description DUPLICATE_CODE: some codes already exist; nothing created */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_warehouse_api_v1_warehouses__warehouse_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                warehouse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_warehouse_api_v1_warehouses__warehouse_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                warehouse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reactivate_warehouse_api_v1_warehouses__warehouse_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                warehouse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseOut"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.supplychain.ai/events/location.deactivated.v1.json",
+  "title": "location.deactivated v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["location_id", "warehouse_id", "code", "full_path_code"],
+  "properties": {
+    "location_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "warehouse_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "code": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "full_path_code": {
+      "type": "string",
+      "maxLength": 200
+    }
+  }
+}

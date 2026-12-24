@@ -189,7 +189,12 @@ def test_supplier_users_only_see_their_own_supplier() -> None:
 
 def test_permission_codes_match_migration() -> None:
     seeded: set[str] = set()
-    for name in ("0003_m03_identity_and_authz", "0006_m07_catalog", "0007_m08_suppliers"):
+    for name in (
+        "0003_m03_identity_and_authz",
+        "0006_m07_catalog",
+        "0007_m08_suppliers",
+        "0008_m09_warehouses",
+    ):
         migration = importlib.import_module(f"scai.migrations.versions.{name}")
         seeded |= {code for code, _, _ in migration.PERMISSIONS}
     assert seeded == {p.value for p in Permission}

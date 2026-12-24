@@ -20,6 +20,7 @@ class Category(StrEnum):
     TENANT = "tenant"
     CATALOG = "catalog"
     SUPPLIER = "supplier"
+    WAREHOUSE = "warehouse"
     INVENTORY = "inventory"
     PROCUREMENT = "procurement"
     APPROVAL = "approval"
@@ -106,7 +107,17 @@ ACTIONS: dict[str, AuditAction] = {
             12,
         ),
         _a("supplier.portal_user_invited", C.SUPPLIER, "supplier", "Portal access granted", 32),
-        # ---- planned: warehouses and inventory (13-14) ----
+        # ---- warehouses (13) ----
+        _a("warehouse.created", C.WAREHOUSE, "warehouse", "Warehouse created", 13),
+        _a("warehouse.updated", C.WAREHOUSE, "warehouse", "Warehouse changed", 13),
+        _a("warehouse.status_changed", C.WAREHOUSE, "warehouse", "Warehouse status", 13),
+        _a("location.created", C.WAREHOUSE, "location", "Location created", 13),
+        _a("location.bulk_created", C.WAREHOUSE, "location", "Locations created in bulk", 13),
+        _a("location.updated", C.WAREHOUSE, "location", "Location changed or moved", 13),
+        _a("location.deactivated", C.WAREHOUSE, "location", "Location deactivated", 13),
+        _a("location.reactivated", C.WAREHOUSE, "location", "Location reactivated", 13),
+        _a("location.deleted", C.WAREHOUSE, "location", "Unused location deleted", 13),
+        # ---- planned: inventory (14) ----
         _a("inventory.movement_posted", C.INVENTORY, "stock_ledger", "Stock movement posted", 14),
         _a("inventory.movement_reversed", C.INVENTORY, "stock_ledger", "Movement reversed", 14),
         _a("inventory.adjusted", C.INVENTORY, "stock_ledger", "Stock adjustment", 14),

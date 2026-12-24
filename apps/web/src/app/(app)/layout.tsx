@@ -6,6 +6,7 @@ const NAV = [
   { href: "/catalog/categories", label: "Categories" },
   { href: "/catalog/uoms", label: "Units" },
   { href: "/suppliers", label: "Suppliers" },
+  { href: "/warehouses", label: "Warehouses" },
 ];
 
 /** Signed-in application shell. Each page checks the session itself (pages render dynamically). */

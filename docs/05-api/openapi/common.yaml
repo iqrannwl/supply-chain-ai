@@ -277,6 +277,8 @@ components:
         - RFQ_CLOSED
         - RESEND_LIMIT_REACHED
         - LOCATION_HAS_STOCK
+        - LOCATION_REFERENCED
+        - WAREHOUSE_HAS_STOCK
         - TOOL_NOT_REGISTERED
         - TOOL_BUDGET_EXCEEDED
         - AI_NOT_ENABLED

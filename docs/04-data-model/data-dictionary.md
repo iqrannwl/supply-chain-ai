@@ -337,32 +337,37 @@ Portal identity ↔ supplier. `membership_id` → membership (kind = supplier), 
 
 ## E. Warehouses
 
+Built in Prompt 13 (migration `0008_m09_warehouses.py`); rules in
+[warehouses.md](../engineering/warehouses.md).
+
 ### warehouse
 **Owner** warehouses · I · mutable · archive.
 | Column | Type | Notes |
 |---|---|---|
 | site_id | uuid → site | legal entity derived via site (C-04 ownership) |
-| code | text | UQ (tenant_id, lower(code)) |
+| code | text | `^[A-Za-z0-9._]{1,32}$`; UQ (tenant_id, lower(code)); never changes (starts every location path) |
 | name | text | |
-| timezone | text | defaults from site |
+| timezone | text | IANA name; defaults from site |
 | status | text | `active` \| `inactive` \| `archived` |
-| default_receiving_location_id | uuid → location **NULL** | DEFERRABLE FK; set on creation (FR-WH-04) |
-| default_quarantine_location_id | uuid → location **NULL** | |
-| transit_location_id | uuid → location **NULL** | system location for inbound in-transit stock |
+| default_receiving_location_id | uuid → location **NULL** | DEFERRABLE composite FK (tenant_id, id, column) → location (tenant_id, warehouse_id, id), so it stays in this warehouse; set on creation (FR-WH-04) |
+| default_quarantine_location_id | uuid → location **NULL** | same |
+| transit_location_id | uuid → location **NULL** | same; system location for inbound in-transit stock |
 
 ### location
-Zone/aisle/rack/bin and system locations. **Owner** warehouses · I · mutable · deactivate only when balance = 0 and never delete if referenced (FR-WH-03).
+Zone/aisle/rack/bin and system locations. **Owner** warehouses · I · mutable · deactivate only when balance = 0 and never delete once referenced (FR-WH-03).
 | Column | Type | Notes |
 |---|---|---|
 | warehouse_id | uuid → warehouse | |
-| parent_id | uuid → location **NULL** | same warehouse (service + composite FK including warehouse_id) |
+| parent_id | uuid → location **NULL** | composite FK (tenant_id, warehouse_id, parent_id) keeps it in the same warehouse; parent ranks above child (service) |
 | level | text | `zone` \| `aisle` \| `rack` \| `bin` |
-| code | text | UQ (tenant_id, warehouse_id, lower(code)) |
-| full_path_code | text | derived, e.g. `WH1-A-03-R2-B05`; UQ (tenant_id, warehouse_id, full_path_code) |
-| system_type | text **NULL** | `receiving` \| `quarantine` \| `transit`; partial UQ (tenant_id, warehouse_id, system_type) |
-| is_stockable | boolean | stock may only be posted to stockable locations |
-| attributes | jsonb | capacity/type (MVP+) |
+| code | text | `^[A-Za-z0-9._]{1,32}$` (no `-`); UQ among siblings (tenant_id, warehouse_id, parent_id, lower(code)) `NULLS NOT DISTINCT` — decided at the Prompt 13 review |
+| full_path_code | text | derived, e.g. `WH1-A-03-R2-B05`; UQ (tenant_id, warehouse_id, lower(full_path_code)); trigram index for search |
+| name | text **NULL** | |
+| system_type | text **NULL** | `receiving` \| `quarantine` \| `transit`; partial UQ (tenant_id, warehouse_id, system_type); `CHECK` system locations are top-level stockable bins |
+| is_stockable | boolean | stock may only be posted to stockable locations; defaults to true for bins |
 | is_active | boolean | |
+| attributes | jsonb | up to 30 key/value pairs (text, integer or bool); typed capacity fields MVP+ |
+| referenced_at | timestamptz **NULL** | set by inventory on first use (Prompt 14); from then on code and place are fixed |
 
 ---
 

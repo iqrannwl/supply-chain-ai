@@ -26,6 +26,7 @@ from scai.platform.security.principal import ResourceScope, Scope, ScopeType
 from scai.shared.errors import ApiError, ErrorCode, FieldError
 from scai.shared.ids import uuid7
 from scai.tenancy import repository as tenancy_repo
+from scai.warehouses import api as warehouses
 
 P = Permission
 
@@ -90,7 +91,12 @@ async def _resource_scope_of(ctx: RequestContext, scope: Scope) -> ResourceScope
                 raise _validation("scope_id", "no active site with this id", ErrorCode.NOT_FOUND)
             return ResourceScope(legal_entity_id=site.legal_entity_id, site_id=site.id)
         case ScopeType.WAREHOUSE:
-            raise _validation("scope_type", "warehouse scopes are available once warehouses exist")
+            found = await warehouses.grant_scope(ctx, _scope_id(scope))
+            if found is None:
+                raise _validation(
+                    "scope_id", "no warehouse with this id (or it is archived)", ErrorCode.NOT_FOUND
+                )
+            return found
 
 
 async def assign_role(
@@ -174,10 +180,7 @@ async def remove_role(
     if assignment is None:
         raise not_found("role_assignment", assignment_id)
     scope = Scope(ScopeType(assignment.scope_type), assignment.scope_id)
-    if scope.type == ScopeType.WAREHOUSE:
-        resource = ResourceScope(warehouse_id=scope.id)
-    else:
-        resource = await _resource_scope_of_existing(ctx, scope)
+    resource = await _resource_scope_of_existing(ctx, scope)
     if not ctx.principal.allows(P.ROLE_ASSIGN, resource):
         raise ForbiddenError(
             P.ROLE_ASSIGN,
@@ -212,7 +215,22 @@ async def _resource_scope_of_existing(ctx: RequestContext, scope: Scope) -> Reso
         return ResourceScope(
             legal_entity_id=site.legal_entity_id if site else None, site_id=scope.id
         )
+    if scope.type == ScopeType.WAREHOUSE and scope.id:
+        row = await warehouses.find_warehouse(ctx, scope.id)
+        return warehouses.warehouse_scope(row) if row else ResourceScope(warehouse_id=scope.id)
     return ResourceScope()
+
+
+async def warehouse_access(ctx: RequestContext, warehouse_id: uuid.UUID) -> list[DbRow]:
+    """Role assignments that reach a warehouse: tenant-wide ones and those on its legal entity,
+    its site or the warehouse itself. Needs ``user:read`` and read access to the warehouse."""
+    require_permission(ctx.principal, P.USER_READ)
+    row = await warehouses.find_warehouse(ctx, warehouse_id)
+    if row is None or not ctx.principal.allows(P.WAREHOUSE_READ, warehouses.warehouse_scope(row)):
+        raise not_found("warehouse", warehouse_id)
+    return await repo.assignments_covering(
+        ctx, legal_entity_id=row.legal_entity_id, site_id=row.site_id, warehouse_id=row.id
+    )
 
 
 async def _change_status(

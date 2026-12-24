@@ -30,3 +30,7 @@ class Permission(StrEnum):
     SUPPLIER_APPROVE = "supplier:approve"
     SUPPLIER_PROFILE_READ = "supplier_profile:read"
     SUPPLIER_PROFILE_UPDATE = "supplier_profile:update"
+    # Warehouses (M09, Prompt 13)
+    WAREHOUSE_READ = "warehouse:read"
+    WAREHOUSE_MANAGE = "warehouse:manage"
+    LOCATION_MANAGE = "location:manage"

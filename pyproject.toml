@@ -91,9 +91,10 @@ forbidden_modules = ["scai.platform", "scai.main"]
 [[tool.importlinter.contracts]]
 name = "business modules import each other only through <module>.api (repository rule 5)"
 type = "protected"
-protected_modules = ["scai.catalog", "scai.suppliers"]
+protected_modules = ["scai.catalog", "scai.suppliers", "scai.warehouses"]
 allowed_importers = ["scai.main"]
 ignored_imports = [
     "scai.suppliers.** -> scai.catalog.api",
     "scai.catalog.** -> scai.suppliers.api",
+    "scai.identity.** -> scai.warehouses.api",
 ]

@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import and_, func, select, update
+from sqlalchemy import and_, func, or_, select, update
 
 from scai.identity.tables import (
     app_user,
@@ -206,5 +206,38 @@ async def roles_with_permissions(ctx: RequestContext) -> list[DbRow]:
         .where((role.c.tenant_id.is_(None)) | (role.c.tenant_id == ctx.principal.tenant_id))
         .group_by(role.c.id)
         .order_by(role.c.code)
+    )
+    return list((await ctx.db.execute(query)).all())
+
+
+async def assignments_covering(
+    ctx: RequestContext,
+    *,
+    legal_entity_id: uuid.UUID,
+    site_id: uuid.UUID,
+    warehouse_id: uuid.UUID,
+) -> list[DbRow]:
+    """Internal members' assignments whose scope covers a warehouse, with who holds them.
+    Supplier portal roles never reach warehouses, so portal members are left out."""
+    ra = role_assignment.c
+    query = (
+        _assignment_query(ctx)
+        .add_columns(
+            app_user.c.email,
+            app_user.c.display_name,
+            membership.c.status.label("member_status"),
+        )
+        .join(membership, membership.c.id == ra.membership_id)
+        .join(app_user, app_user.c.id == membership.c.user_id)
+        .where(
+            membership.c.kind == "internal",
+            or_(
+                ra.scope_type == "tenant",
+                and_(ra.scope_type == "legal_entity", ra.scope_id == legal_entity_id),
+                and_(ra.scope_type == "site", ra.scope_id == site_id),
+                and_(ra.scope_type == "warehouse", ra.scope_id == warehouse_id),
+            ),
+        )
+        .order_by(func.lower(app_user.c.email), role.c.code, ra.id)
     )
     return list((await ctx.db.execute(query)).all())

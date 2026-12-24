@@ -40,7 +40,7 @@ Python rules are enforced by import-linter (`uv run lint-imports`, in `make lint
 | 2 | `scai` must not import worker or ai-engine packages. | import-linter (forbidden) |
 | 3 | `scai_workflow_worker` and `scai_document_worker` are independent of each other. | import-linter (independence) |
 | 4 | `scai.shared` must not import `scai.platform` or `scai.main` (shared kernel has no upward dependencies). | import-linter (forbidden) |
-| 5 | Business modules import each other only through `scai.<module>.api`; routers never import another module's repository. | import-linter (`protected`, from Prompt 12): `scai.catalog` and `scai.suppliers` may be imported only through their `api` modules. Add each new business module to the contract. |
+| 5 | Business modules import each other only through `scai.<module>.api`; routers never import another module's repository. | import-linter (`protected`, from Prompt 12): `scai.catalog`, `scai.suppliers` and `scai.warehouses` may be imported only through their `api` modules. Add each new business module to the contract. |
 | 6 | Browser code never calls the internal API directly or holds access tokens; `@scai/api-client` is used from server code only. `apps/web/src/lib/env.ts` and `api.ts` import `server-only`. | `server-only` build error + review |
 | 7 | Quantities and money are never converted with `Number()`; use `DecimalString` and `decimal.js` helpers from `@scai/shared-types`. | Review (lint rule considered in Prompt 15) |
 | 8 | Generated files (`apps/api/openapi.json`, `packages/api-client/src/schema.d.ts`) are never hand-edited. | `make api-check` |

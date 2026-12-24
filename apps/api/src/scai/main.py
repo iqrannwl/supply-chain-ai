@@ -17,6 +17,7 @@ from scai.shared.logging import configure_logging
 from scai.suppliers.router import portal_router as supplier_portal_router
 from scai.suppliers.router import router as suppliers_router
 from scai.tenancy.router import router as tenancy_router
+from scai.warehouses.router import router as warehouses_router
 
 
 def build_token_verifier(
@@ -76,5 +77,6 @@ def create_app(
     app.include_router(audit_router)
     app.include_router(catalog_router)
     app.include_router(suppliers_router)
+    app.include_router(warehouses_router)
     app.include_router(supplier_portal_router)
     return app

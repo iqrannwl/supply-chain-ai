@@ -104,7 +104,9 @@ def _scope_id(
 ) -> uuid.UUID | None:
     if scope_type == "tenant":
         return None
-    table = {"legal_entity": "legal_entity", "site": "site"}.get(scope_type)
+    table = {"legal_entity": "legal_entity", "site": "site", "warehouse": "warehouse"}.get(
+        scope_type
+    )
     if table is None or code is None:
         sys.exit(f"unsupported scope {scope_type}:{code}")
     row = conn.execute(
@@ -701,6 +703,104 @@ def add_portal_member(
     return membership_id
 
 
+# Synthetic demo warehouses: (code, site code, name, layout). A layout is a list of levels, each
+# (level, codes); every location gets every code of the next level below it.
+DEMO_WAREHOUSES: list[tuple[str, str, str, list[tuple[str, list[str]]]]] = [
+    (
+        "CHI1",
+        "CHI",
+        "Chicago main warehouse",
+        [
+            ("zone", ["A", "B"]),
+            ("aisle", ["01", "02"]),
+            ("rack", ["R1", "R2"]),
+            ("bin", ["B01", "B02", "B03", "B04"]),
+        ],
+    ),
+    ("HAM1", "HAM", "Hamburg warehouse", [("bin", [f"B{n:03d}" for n in range(1, 21)])]),
+]
+_SYSTEM_LOCATIONS = (
+    ("receiving", "RECEIVING", "Receiving", "default_receiving_location_id"),
+    ("quarantine", "QUARANTINE", "Quarantine", "default_quarantine_location_id"),
+    ("transit", "TRANSIT", "Inbound in transit", "transit_location_id"),
+)
+
+
+def seed_warehouses(conn: psycopg.Connection[Any], tenant_id: uuid.UUID) -> None:
+    """Idempotent: a warehouse whose code exists is left alone."""
+    for code, site_code, name, layout in DEMO_WAREHOUSES:
+        site = conn.execute(
+            "SELECT id, timezone FROM site WHERE tenant_id = %s AND code = %s",
+            (tenant_id, site_code),
+        ).fetchone()
+        exists = conn.execute(
+            "SELECT 1 FROM warehouse WHERE tenant_id = %s AND lower(code) = lower(%s)",
+            (tenant_id, code),
+        ).fetchone()
+        if site is None or exists:
+            continue
+        warehouse_id = uuid7()
+        system = {t: uuid7() for t, *_ in _SYSTEM_LOCATIONS}
+        conn.execute(
+            "INSERT INTO warehouse (id, tenant_id, site_id, code, name, timezone,"
+            " default_receiving_location_id, default_quarantine_location_id, transit_location_id)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (
+                warehouse_id,
+                tenant_id,
+                site[0],
+                code,
+                name,
+                site[1],
+                system["receiving"],
+                system["quarantine"],
+                system["transit"],
+            ),
+        )
+        rows: list[tuple[Any, ...]] = [
+            (system[t], tenant_id, warehouse_id, None, "bin", c, f"{code}-{c}", n, t, True)
+            for t, c, n, _ in _SYSTEM_LOCATIONS
+        ]
+        parents: list[tuple[uuid.UUID | None, str]] = [(None, code)]
+        for level, codes in layout:
+            below: list[tuple[uuid.UUID | None, str]] = []
+            for parent_id, parent_path in parents:
+                for c in codes:
+                    location_id = uuid7()
+                    path = f"{parent_path}-{c}"
+                    rows.append(
+                        (
+                            location_id,
+                            tenant_id,
+                            warehouse_id,
+                            parent_id,
+                            level,
+                            c,
+                            path,
+                            None,
+                            None,
+                            level == "bin",
+                        )
+                    )
+                    below.append((location_id, path))
+            parents = below
+        with conn.cursor() as cur:
+            cur.executemany(
+                "INSERT INTO location (id, tenant_id, warehouse_id, parent_id, level, code,"
+                " full_path_code, name, system_type, is_stockable)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                rows,
+            )
+        _audit(
+            conn,
+            tenant_id,
+            "warehouse.created",
+            "warehouse",
+            warehouse_id,
+            {"code": code, "site_id": str(site[0]), "locations": len(rows)},
+        )
+
+
 # Synthetic demo data (CLAUDE.md rule 12). Subjects match infrastructure/docker/keycloak/realm.
 DEV_TENANTS: list[dict[str, Any]] = [
     {
@@ -754,7 +854,14 @@ DEV_TENANTS: list[dict[str, Any]] = [
                 "Abe Approver",
                 (("approver", "tenant", None),),
             ),
+            Member(
+                "6f1d3c3e-0d6a-4c7b-9d43-1a0000000009",
+                "operator@acme.example",
+                "Olu Operator",
+                (("warehouse_operator", "warehouse", "CHI1"),),
+            ),
         ],
+        "warehouses": True,
         "catalog": "acme",
         "portal_member": Member(
             "6f1d3c3e-0d6a-4c7b-9d43-1a0000000008", "supplier@acme.example", "Sue Supplier", ()
@@ -805,6 +912,8 @@ def seed_dev(conn: psycopg.Connection[Any], issuer: str) -> None:
                 "site",
                 {"code": code, "legal_entity_id": les[le_code], "name": name, "timezone": tz},
             )
+        if spec.get("warehouses"):
+            seed_warehouses(conn, tenant_id)  # before members: one is scoped to a warehouse
         for member in spec["members"]:
             add_member(conn, tenant_id, issuer, member)
         if spec.get("catalog"):

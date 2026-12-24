@@ -49,7 +49,10 @@ test.describe("buyer with tenant-wide supplier rights", () => {
     // The demo data has "Northwind Bearings Inc."; this name is close enough to be flagged.
     await createSupplier(page, code, "Northwind Bearings Incorporated");
     await expect(page.getByText(/Similar suppliers already exist/)).toBeVisible();
-    await expect(page.getByText(/NWB \(Northwind Bearings Inc\./)).toBeVisible();
+    // NWB, or (once earlier runs left up to 10 copies of this name) one of those copies.
+    await expect(
+      page.getByText(/\(Northwind Bearings Inc[^)]*\) has a similar legal name/),
+    ).toBeVisible();
     await expect(field(page, "Code")).toHaveValue(code); // the input is kept
 
     await page.getByLabel(/create it anyway/).check();

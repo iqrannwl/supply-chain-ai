@@ -81,7 +81,8 @@ dependency with `scope="function"`). The steps are:
 - `scai.platform.security.permissions.Permission` mirrors them, and a unit test keeps the two in
   sync.
 - A **role assignment** has a scope: `tenant`, `legal_entity:<id>`, `site:<id>` or
-  `warehouse:<id>`. Warehouse scopes are refused until warehouses exist (Prompt 13).
+  `warehouse:<id>`. Warehouse scopes are accepted from Prompt 13 for warehouses that exist in
+  the tenant and are not archived ([warehouses.md](warehouses.md)).
 - Every endpoint declares `x-permission`, `x-access` and `x-scope` in OpenAPI, and a test fails if
   one doesn't.
 

@@ -311,7 +311,7 @@ Each migration ships with its prompt, includes RLS policies and grants for new t
 | M06 | Workflow registry | `workflow_definition`, `workflow_run` | 10 |
 | M07 | Catalog (built: migration `0006`) | `uom`, `category`, `product`, `product_uom`, `product_barcode`; plus `idempotency_key`, `outbox_event` and the catalog permissions. `embedding` deferred to Prompt 21 | 11 |
 | M08 | Suppliers (built: migration `0007`) | `supplier`, `supplier_contact`, `supplier_address`, `supplier_category`, `supplier_product`, `supplier_scorecard`; `membership.supplier_id` instead of `supplier_user_link`; `tenant_settings.supplier_identifier_fields`; supplier permissions | 12 |
-| M09 | Warehouses | `warehouse`, `location` (warehouse→default/transit location FKs `DEFERRABLE INITIALLY DEFERRED`) | 13 |
+| M09 | Warehouses (built: migration `0008`) | `warehouse`, `location` (warehouse→default/transit location FKs `DEFERRABLE INITIALLY DEFERRED`, composite so they stay in the warehouse); `location.referenced_at`; warehouse and location permissions. Warehouse-scoped role assignments enabled | 13 |
 | M10 | Inventory | `stock_movement`, `stock_ledger`, `stock_balance`, `stock_reservation`, `stock_transfer`, `stock_transfer_line`, `stock_adjustment`, `replenishment_param`, `reconciliation_run`, `reconciliation_mismatch` | 14 |
 | M11 | Documents | `document`, `document_version`, `document_link` (Prompt 16, for attachments) → `extraction_result`, `extraction_field`, `review_decision` (Prompt 29) | 16 → 29 |
 | M12 | Requisitions | `requisition`, `requisition_line` | 16 |

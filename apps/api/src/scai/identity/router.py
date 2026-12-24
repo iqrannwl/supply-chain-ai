@@ -8,6 +8,8 @@ from fastapi import APIRouter, Header, Response, status
 from scai.identity import repository, service
 from scai.identity.dependencies import Ctx
 from scai.identity.schemas import (
+    AccessEntry,
+    AccessList,
     MemberOut,
     MemberPage,
     MeOut,
@@ -155,6 +157,25 @@ async def assign_role(
 )
 async def remove_role(ctx: Ctx, membership_id: uuid.UUID, assignment_id: uuid.UUID) -> None:
     await service.remove_role(ctx, membership_id, assignment_id)
+
+
+@router.get("/warehouses/{warehouse_id}/access", openapi_extra=_perm("user:read", "read", "WH"))
+async def warehouse_access(ctx: Ctx, warehouse_id: uuid.UUID) -> AccessList:
+    """Who reaches this warehouse: tenant-wide role assignments and those on its legal entity,
+    site or the warehouse itself. Grant a warehouse-only role with ``POST
+    /users/{membership_id}/role-assignments`` and ``scope_type: warehouse``."""
+    rows = await service.warehouse_access(ctx, warehouse_id)
+    return AccessList(
+        data=[
+            AccessEntry(
+                **_assignment(r).model_dump(),
+                email=r.email,
+                display_name=r.display_name,
+                member_status=r.member_status,
+            )
+            for r in rows
+        ]
+    )
 
 
 @router.get("/roles", openapi_extra=_perm("role:read", "read", "T"))

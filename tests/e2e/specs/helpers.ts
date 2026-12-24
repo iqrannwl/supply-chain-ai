@@ -6,6 +6,8 @@ export const USERS = {
   buyer: "buyer@acme.example",
   sourcing: "sourcing@acme.example",
   approver: "approver@acme.example",
+  admin: "admin@acme.example",
+  operator: "operator@acme.example",
 } as const;
 
 export function password(): string {

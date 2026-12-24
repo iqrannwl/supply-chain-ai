@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.supplychain.ai/events/warehouse.status_changed.v1.json",
+  "title": "warehouse.status_changed v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["warehouse_id", "code", "site_id", "status", "previous_status", "action"],
+  "properties": {
+    "warehouse_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "code": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "site_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "enum": ["active", "inactive", "archived"]
+    },
+    "previous_status": {
+      "enum": ["active", "inactive", "archived"]
+    },
+    "action": {
+      "enum": ["deactivate", "reactivate", "archive"]
+    }
+  }
+}
