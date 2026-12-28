@@ -151,7 +151,7 @@ services:
     <<: [*restart, *logging]
     # MinIO no longer publishes community images; Chainguard rebuilds MinIO from source.
     # Pinned by digest (Chainguard's free tier only offers :latest). Update deliberately.
-    image: cgr.dev/chainguard/minio@sha256:bfa661bc333439608b9b8c84e97db9c9129345c03f200de971f75ab80f97f01b
+    image: cgr.dev/chainguard/minio@sha256:a983f12acfd924339915814eac52147034055aaf58d3f1374f1f51dd4a1bc8e9
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: scai-admin
@@ -174,7 +174,7 @@ services:
 
   minio-setup:
     <<: *logging
-    image: cgr.dev/chainguard/minio@sha256:bfa661bc333439608b9b8c84e97db9c9129345c03f200de971f75ab80f97f01b
+    image: cgr.dev/chainguard/minio@sha256:a983f12acfd924339915814eac52147034055aaf58d3f1374f1f51dd4a1bc8e9
     entrypoint: ["/bin/sh", "/setup/setup.sh"]
     environment:
       MINIO_ROOT_USER: scai-admin
