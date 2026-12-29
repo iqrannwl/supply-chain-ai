@@ -17,6 +17,6 @@
   "devDependencies": {
     "@scai/config": "workspace:*",
     "typescript": "^5",
-    "vitest": "^4"
+    "vitest": "^5"
   }
 }
